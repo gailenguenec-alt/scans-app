@@ -47,13 +47,44 @@ export function sauverBibliotheque(message = 'Mise à jour de la bibliothèque')
   return suite;
 }
 
+// Fusion locale / distante : un titre présent des deux côtés garde la version dont
+// « maj_lu » est la plus récente ; les titres présents d'un seul côté sont gardés.
+export function fusionner(local, distant) {
+  const parId = new Map((distant.titres || []).map(t => [t.id, t]));
+  const titres = (local.titres || []).map(t => {
+    const d = parId.get(t.id);
+    if (!d) return t;
+    parId.delete(t.id);
+    return (d.maj_lu || '') > (t.maj_lu || '') ? { ...t, ...d } : { ...d, ...t };
+  });
+  for (const d of parId.values()) titres.push(d);
+  return { ...distant, ...local, titres };
+}
+
+// Relit les données depuis GitHub (ex. au retour dans l'appli) sans perdre une sauvegarde en cours.
+export async function rafraichirDonnees() {
+  if (etat.demo) return false;
+  await file;
+  const avant = etat.shaBiblio;
+  try {
+    const b = await lireJson('bibliotheque.json');
+    if (!b || b.sha === avant) return false;
+    etat.biblio = b.data; etat.shaBiblio = b.sha;
+    const c = await lireJson('chapitres.json');
+    if (c) etat.chapitres = c.data;
+    return true;
+  } catch { return false; }
+}
+
 async function ecrireBiblio(message) {
   try {
     etat.shaBiblio = await ecrireJson('bibliotheque.json', etat.biblio, etat.shaBiblio, message);
   } catch (e) {
     if (e.status !== 409 && e.status !== 422) throw e;
-    // Le fichier a changé : on relit son sha, puis on réessaie une seule fois.
+    // Le fichier a changé ailleurs (ex. le script Safari a noté un chapitre) : on relit,
+    // on FUSIONNE (pour chaque titre, la version la plus récente gagne), puis on réessaie.
     const b = await lireJson('bibliotheque.json');
+    if (b) etat.biblio = fusionner(etat.biblio, b.data);
     etat.shaBiblio = b ? b.sha : null;
     etat.shaBiblio = await ecrireJson('bibliotheque.json', etat.biblio, etat.shaBiblio, message);
   }

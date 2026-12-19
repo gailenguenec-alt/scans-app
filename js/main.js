@@ -1,5 +1,5 @@
 // Point d'entrée : onglets, chargement, service worker.
-import { etat, charger } from './store.js';
+import { etat, charger, rafraichirDonnees } from './store.js';
 import { $, squelettes, esc } from './outils.js';
 import { compteurPastille } from './logique.js';
 import { initPartage, lirePartage } from './partage.js';
@@ -41,6 +41,18 @@ addEventListener('hashchange', () => { window.scrollTo(0, 0); afficher(); });
 initSuivi(afficher);
 initPartage(afficher);
 recharger().then(lirePartage);   // lien reçu par « Partager » : traité une fois les données chargées
+
+// Retour dans l'appli (après une lecture dans Safari) : on relit la bibliothèque sur GitHub,
+// pour voir tout de suite le chapitre et le lien notés par le script de suivi.
+let dernierRafraichi = 0;
+async function auRetour() {
+  if (document.visibilityState !== 'visible' || Date.now() - dernierRafraichi < 5000) return;
+  dernierRafraichi = Date.now();
+  if (await rafraichirDonnees()) afficher();
+}
+document.addEventListener('visibilitychange', auRetour);
+addEventListener('focus', auRetour);
+addEventListener('pageshow', auRetour);
 
 // Service worker : permet l'usage hors ligne de la coquille de l'appli.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
