@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mes scans : suivi automatique
 // @namespace    https://gailenguenec-alt.github.io/scans-app/
-// @version      1.0.0
+// @version      1.1.0
 // @description  Note tout seul le chapitre que tu lis (titre + numéro + adresse seulement) dans ta bibliothèque « Mes scans ».
 // @match        *://*.scan-manga.com/*
 // @match        *://aniverse.fr/*
@@ -231,16 +231,32 @@
   }
 
   // --- Jeton : demandé une seule fois, jamais affiché ---
-  async function configuration() {
-    let c = await lireVal('config');
+  // Sur iPhone, Safari bloque une fenêtre « prompt » ouverte par un minuteur :
+  // on affiche donc un bouton à toucher (geste de l'utilisateur) pour coller le jeton.
+  function boutonJeton(apres) {
+    if (document.getElementById('mes-scans-jeton')) return;
+    const b = document.createElement('button');
+    b.id = 'mes-scans-jeton';
+    b.textContent = '📚 Mes scans : touche ici pour coller ton jeton';
+    b.setAttribute('style', 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;' +
+      'background:#7c5cff;color:#fff;font:15px/1.3 -apple-system,sans-serif;padding:12px 18px;border:0;border-radius:18px;' +
+      'box-shadow:0 2px 10px rgba(0,0,0,.5);max-width:92vw');
+    b.addEventListener('click', async () => {
+      const jeton = (prompt('Mes scans : colle ton jeton GitHub (dépôt scans-data).') || '').trim();
+      if (!jeton) return;
+      await ecrireVal('config', { jeton, proprio: 'gailenguenec-alt', depot: 'scans-data' });
+      b.remove();
+      toast('Mes scans : jeton enregistré');
+      if (apres) apres();
+    });
+    document.body.appendChild(b);
+  }
+
+  async function configuration(apres) {
+    const c = await lireVal('config');
     if (c && c.jeton) return c;
-    const jeton = (prompt('Mes scans : colle ton jeton GitHub (fine-grained, dépôt scans-data, Contents lecture/écriture).') || '').trim();
-    if (!jeton) return null;
-    const proprio = (prompt('Propriétaire du dépôt de données :', 'gailenguenec-alt') || '').trim() || 'gailenguenec-alt';
-    const depot = (prompt('Nom du dépôt de données :', 'scans-data') || '').trim() || 'scans-data';
-    c = { jeton, proprio, depot };
-    await ecrireVal('config', c);
-    return c;
+    boutonJeton(apres);
+    return null;
   }
   async function effacerJeton() { await effacerVal('config'); toast('Mes scans : jeton effacé'); }
 
@@ -293,7 +309,8 @@
 
   // --- Enregistre le suivi (relit et réessaie 2 fois en cas de conflit 409) ---
   async function enregistrer(s) {
-    const c = await configuration();
+    const c = await configuration(() => enregistrer(s).catch(e =>
+      toast(e instanceof ErreurJeton ? 'Mes scans : jeton refusé' : 'Mes scans : erreur réseau')));
     if (!c) return;
     const gh = api(c);
     for (let essai = 0; essai < 3; essai++) {
@@ -327,6 +344,7 @@
     cleEnCours = cle;
     clearTimeout(minuteur);
     if (!s || cle === dejaFait) return;
+    toast('📚 Mes scans : ch. ' + s.chapitre + ' détecté (noté dans 20 s)');
     minuteur = setTimeout(async () => {
       // On revérifie : on est toujours sur le même chapitre ?
       let s2 = null; try { s2 = detecter(lirePage()); } catch (e) {}
