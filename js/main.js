@@ -2,6 +2,7 @@
 import { etat, charger } from './store.js';
 import { $, squelettes, esc } from './outils.js';
 import { compteurPastille } from './logique.js';
+import { initPartage, lirePartage } from './partage.js';
 import { initSuivi, verifierRetour, depuisVisite } from './suivi.js';
 import { rendreBiblio } from './vue-biblio.js';
 import { rendreNouveautes } from './vue-nouveautes.js';
@@ -38,7 +39,8 @@ async function recharger() {
 
 addEventListener('hashchange', () => { window.scrollTo(0, 0); afficher(); });
 initSuivi(afficher);
-recharger();
+initPartage(afficher);
+recharger().then(lirePartage);   // lien reçu par « Partager » : traité une fois les données chargées
 
 // Service worker : permet l'usage hors ligne de la coquille de l'appli.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

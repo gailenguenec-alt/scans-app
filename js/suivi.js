@@ -74,3 +74,6 @@ export function initSuivi(rafraichirVue) {
   addEventListener('focus', verifierRetour);
   addEventListener('pagehide', noterVisite);
 }
+
+// Analyse des liens (voir lien.js) : réexportée ici pour le suivi.
+export { analyserLien } from './lien.js';

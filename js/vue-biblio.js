@@ -2,6 +2,7 @@
 import { etat, sauverBibliotheque, definirLu } from './store.js';
 import { estNouveau, nombre, urlSure, luInconnu, dernierVF, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
 import { noterReprise, depuisVisite } from './suivi.js';
+import { traiterLien } from './partage.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
 
 let filtre = 'tous', recherche = '';
@@ -16,6 +17,8 @@ export function rendreBiblio(zone) {
     etat.chapitres.titres, tri);
   zone.innerHTML = `
     <div class="outils">
+      <div class="coller"><button class="btn primaire" id="coller">📋 Coller le lien</button></div>
+      <div class="coller-champ" id="coller-champ" hidden><input id="coller-txt" type="url" inputmode="url" placeholder="Colle le lien ici" aria-label="Lien à coller"><button class="btn primaire" id="coller-ok">OK</button></div>
       <input id="rech" type="search" placeholder="Rechercher un titre" value="${esc(recherche)}" aria-label="Rechercher">
       <div class="puces" role="group" aria-label="Filtrer par statut">
         ${['tous', 'en_cours', 'pause', 'fini'].map(s => `<button class="puce" data-f="${s}" aria-pressed="${filtre === s}">${s === 'tous' ? 'Tous' : STATUTS[s]}</button>`).join('')}
@@ -24,6 +27,12 @@ export function rendreBiblio(zone) {
       <label class="tri">Trier : <select id="tri" aria-label="Trier la bibliothèque">${Object.entries(TRIS).map(([k, v]) => `<option value="${k}" ${tri === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     </div>
     ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', etat.biblio.titres.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}`;
+  // « Coller le lien » : lit le presse-papiers au toucher ; si le téléphone refuse, un petit champ s'ouvre.
+  $('#coller', zone).onclick = async () => {
+    try { const txt = await navigator.clipboard.readText(); if (!txt.trim()) throw new Error('vide'); traiterLien(txt); }
+    catch { $('#coller-champ', zone).hidden = false; $('#coller-txt', zone).focus(); }
+  };
+  $('#coller-ok', zone).onclick = () => { const v = $('#coller-txt', zone).value; $('#coller-champ', zone).hidden = true; traiterLien(v); };
   const rech = $('#rech', zone);
   rech.oninput = () => { recherche = rech.value; const pos = rech.selectionStart; rendreBiblio(zone); const n = $('#rech', zone); n.focus(); n.setSelectionRange(pos, pos); };
   zone.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; rendreBiblio(zone); });
@@ -52,7 +61,7 @@ function carte(t) {
     ${nouveauEN ? `<p class="meta">Sorti en anglais : ch. ${esc(c.dernier)}${anglais ? ` · <a class="lien-en" href="${esc(anglais)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</p>` : ''}
     ${lienARepare(t) ? `<form class="reparer" data-reparer="${esc(t.id)}"><label>Colle ici le lien Scan-Manga<input name="lien" type="url" inputmode="url" placeholder="https://…" required></label><button class="btn primaire">Enregistrer</button></form>` : ''}
     <div class="btns">
-      ${lien ? `<a class="btn primaire" data-reprise="${esc(t.id)}" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${lienARepare(t) ? 'Chercher' : 'Reprendre'}</a>` : `<span class="btn off">Pas de lien</span>`}
+      ${lien ? `<a class="btn primaire" data-reprise="${esc(t.id)}" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${lienARepare(t) ? 'Chercher' : 'Lire'}</a>` : `<span class="btn off">Pas de lien</span>`}
       ${inconnu ? '' : `<button class="btn" data-act="plus1" data-id="${esc(t.id)}" aria-label="Un chapitre de plus lu">+1 lu</button>`}
       ${peutAJourVF(t, c) ? `<button class="btn" data-act="ajour" data-id="${esc(t.id)}">À jour VF</button>` : ''}
     </div></article>`;

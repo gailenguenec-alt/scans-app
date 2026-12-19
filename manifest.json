@@ -6,6 +6,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "share_target": { "action": "./?partage=1", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
   "background_color": "#0f0d1a",
   "theme_color": "#0f0d1a",
   "icons": [

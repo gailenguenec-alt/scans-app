@@ -103,3 +103,7 @@ dialog[open]{animation:entre .22s ease-out}
 .reparer label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .reparer input{min-width:0;min-height:44px;border-radius:12px;border:1px solid #302b55;background:var(--carte2);color:var(--ink);padding:0 10px;font:inherit}
 .suivi [hidden]{display:none!important}
+.suivi .btns{margin-bottom:8px}
+.coller-champ[hidden]{display:none}
+.coller{display:flex;gap:8px}.coller .btn{flex:1;min-height:48px}
+.coller-champ{display:flex;gap:8px;margin-top:8px}.coller-champ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid #302b55;background:var(--carte2);color:var(--ink);padding:0 12px;font:inherit}

@@ -53,3 +53,28 @@ assert(lienARepare({ url_lecture: 'https://www.google.com/search?q=truc' })); as
 assert(!lienARepare({}));
 assert.equal(urlSure('javascript:alert(1)'), ''); assert(urlSure('https://www.scan-manga.com/1/x.html'));
 console.log('Logique : OK');
+
+// ----- analyserLien : les 50 liens réels de outils/liens-test.txt -----
+import { readFileSync } from 'node:fs';
+import { analyserLien, premiereUrl, trouverTitre, titreLisible } from '../js/lien.js';
+const liens = readFileSync(new URL('./liens-test.txt', import.meta.url), 'utf8').split(/\r?\n/).map(x => x.trim()).filter(x => /^https?:/.test(x));
+assert.equal(liens.length, 50);
+for (const l of liens) { const a = analyserLien(l); assert(a && a.serie && a.slug && a.site, 'non reconnu : ' + l); }
+const ch = nom => analyserLien(liens.find(l => l.includes(nom))).chapitre;
+assert.equal(ch('Angel-Next-Door'), 28.3); assert.equal(ch('Death-Penalty'), 64); assert.equal(ch('Kidnapped-Dragons'), 30);
+assert.equal(ch('goblin-corporation'), null); assert.equal(ch('Under-the-Oak-Tree'), null); assert.equal(ch('rising-with-the-monsters'), null);
+assert.equal(liens.filter(l => analyserLien(l).chapitre != null).length, 40);   // 40 liens de chapitre, 10 fiches ou pages aniverse
+assert.equal(analyserLien(liens[0]).serie, "I'm a Villain But I'm Favored");
+assert.equal(analyserLien(liens.find(l => l.includes('Grand-Duke'))).serie, "Reincarnated as the Grand Duke's Third Son");
+assert.equal(analyserLien('https://exemple.org/x'), null); assert.equal(analyserLien('pas un lien'), null);
+// Partage Android : l'adresse est parfois cachée dans le texte
+assert.equal(premiereUrl('', 'Regarde ça https://a.org/x?y=1 super'), 'https://a.org/x?y=1');
+// Correspondance avec la bibliothèque
+const bib = [{ id: 'a', titre: "Death Penalty", url_lecture: '' }, { id: 'b', titre: 'Wimp Strategy', url_lecture: 'https://m.scan-manga.com/16611-12317/A-Wimp-s-Strategy-Guide-to-Conquer-the-Tower.html' },
+  { id: 'c', titre: 'X', url_lecture: '', source: { url: 'https://aniverse.fr/manga/goblin-corporation' } }];
+assert.equal(trouverTitre(bib, analyserLien(liens.find(l => l.includes('Death-Penalty')))).id, 'a');
+assert.equal(trouverTitre(bib, analyserLien(liens.find(l => l.includes('A-Wimp')))).id, 'b');
+assert.equal(trouverTitre(bib, analyserLien(liens.find(l => l.includes('goblin-corporation')))).id, 'c');
+assert.equal(trouverTitre(bib, analyserLien(liens[1])), null);
+assert.equal(titreLisible('Duke-s'), "Duke's");
+console.log('Liens : OK (' + liens.length + ' reconnus)');
