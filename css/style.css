@@ -83,3 +83,7 @@ dialog[open]{animation:entre .22s ease-out}
 #toast.visible{opacity:1;transform:translate(-50%,0)}
 #toast.erreur{background:#6b1f30}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.jelis{margin:4px 0 0;font-size:14px;font-weight:800;color:var(--ink)}
+.lien-en{color:inherit;text-decoration:underline;white-space:nowrap}
+.ligne-txt .jelis{display:block}

@@ -28,13 +28,15 @@ function carte(t) {
   const nouveau = estNouveau(t, c), n = retard(t, c);
   const inconnu = luInconnu(t);   // chapitre lu pas renseigné : jamais « Nouveau »
   const lien = urlSure(t.url_lecture);
+  const anglais = c ? urlSure(c.url_dernier) : '';   // lien vers la sortie anglaise
   return `<article class="carte">
     <div class="couv-boite">${couverture(t)}
-      ${nouveau ? `<span class="badge">Nouveau +${n}</span>` : ''}
+      ${nouveau ? `<span class="badge">+${n} EN</span>` : ''}
       <button class="mini" data-act="modifier" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.titre)}">✎</button>
     </div>
     <h3>${esc(t.titre)}</h3>
-    <p class="meta">${inconnu ? 'Chapitre lu ?' + (c ? ' Dernier : ' + esc(c.dernier) : '') : 'Lu ' + esc(t.lu) + (c ? ' / ' + esc(c.dernier) : '')}</p>
+    <p class="jelis">${inconnu ? 'Chapitre lu ?' : 'Où j\'en suis : ch. ' + esc(t.lu)}</p>
+    ${c && c.dernier != null ? `<p class="meta">Sorti en anglais : ch. ${esc(c.dernier)}${anglais ? ` · <a class="lien-en" href="${esc(anglais)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</p>` : ''}
     <div class="btns">
       ${lien ? `<a class="btn primaire" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Reprendre</a>` : `<span class="btn off">Pas de lien</span>`}
       ${inconnu ? '' : `<button class="btn" data-act="plus1" data-id="${esc(t.id)}" aria-label="Un chapitre de plus lu">+1 lu</button>`}

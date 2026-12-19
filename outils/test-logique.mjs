@@ -16,4 +16,7 @@ assert(!estNouveau({ lu: null }, { dernier: 235 }));
 assert.equal(retard({ lu: null }, { dernier: 235 }), 0);
 assert.equal(listeNouveautes([{ id: 'a', lu: null }], { a: { dernier: 235 } }).length, 0);
 assert(estNouveau({ lu: 0 }, { dernier: 3 }));   // 0 = « rien lu », reste valable
+// Affichage « anglais » : +n EN = retard arrondi, jamais si lu inconnu.
+assert.equal(retard({ lu: 25 }, { dernier: 66 }), 41);
+assert.equal(`+${retard({ lu: 25 }, { dernier: 66 })} EN`, '+41 EN');
 console.log('Logique : OK');

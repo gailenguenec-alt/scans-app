@@ -8,13 +8,14 @@ export function rendreNouveautes(zone) {
   const nouveaux = listeNouveautes(titres, chaps);
   const averifier = titres.filter(t => chaps[t.id]?.etat === 'a_verifier');
   zone.innerHTML = `
-    <h2 class="titre-section">Nouveaux chapitres</h2>
+    <h2 class="titre-section">En avance (anglais)</h2>
+    <p class="meta">Chapitres sortis en anglais au-delà de là où tu en es. La VF peut arriver plus tard.</p>
     ${etat.chapitres.maj ? `<p class="meta">Dernière vérification : ${esc(new Date(etat.chapitres.maj).toLocaleString('fr-FR'))}</p>` : ''}
     ${nouveaux.length ? `<ul class="liste">${nouveaux.map(t => {
-      const c = chaps[t.id], lien = urlSure(c.url_dernier) || urlSure(t.url_lecture);
+      const c = chaps[t.id], lien = urlSure(c.url_dernier);   // lien anglais seulement
       return `<li class="ligne"><div class="mini-couv">${couverture(t)}</div>
-        <div class="ligne-txt"><b>${esc(t.titre)}</b><span>Chapitre ${esc(c.dernier)} · ${retard(t, c)} à lire · ${esc(c.date_dernier || '')}</span></div>
-        ${lien ? `<a class="btn primaire" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Lire</a>` : ''}</li>`; }).join('')}</ul>`
+        <div class="ligne-txt"><b>${esc(t.titre)}</b><span class="jelis">Où j'en suis : ch. ${esc(t.lu)}</span><span>Sorti en anglais : ch. ${esc(c.dernier)} · +${retard(t, c)} EN · ${esc(c.date_dernier || '')}</span></div>
+        ${lien ? `<a class="btn primaire" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</li>`; }).join('')}</ul>`
       : vide('🎉', 'Tu es à jour, rien de nouveau.')}
     <h2 class="titre-section">À vérifier à la main</h2>
     ${averifier.length ? `<ul class="liste">${averifier.map(t => {
