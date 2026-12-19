@@ -72,4 +72,25 @@ r = S.appliquer(b, s, 't'); const n = b.titres.at(-1);
 assert(r.modifie && n.id === 'nouvelle-serie' && n.lu === 3 && n.statut === 'en_cours' && n.source.type === 'auto' && n.couverture === null);
 b.titres.push({ id: 'nouvelle-serie-2', titre: 'Autre', lu: 1 }); assert.equal(S.idUnique(b.titres, 'Nouvelle Serie'), 'nouvelle-serie-3');
 console.log('Nouvelle série :', JSON.stringify(n));
+// 2) Scan-Manga : lecture du select_chapter (du plus récent au plus ancien) et table sm_ids
+const lc = S.lireListeChapitres([{ texte: '100', valeur: '585005' }, { texte: '28.3', valeur: '111' }, { texte: ' 65 ', valeur: '550385' }, { texte: 'Spécial', valeur: '9' }, { texte: '12', valeur: '' }]);
+assert.deepEqual(JSON.parse(JSON.stringify(lc)), { ids: { '100': 585005, '28.3': 111, '65': 550385 }, vf: 100 });
+assert.equal(S.lireListeChapitres([]), null);
+const bs = { titres: [{ id: 'dp', titre: 'Death Penalty', lu: 70, url_lecture: 'https://www.scan-manga.com/lecture-en-ligne/Death-Penalty-Chapitre-70-FR_1.html' }] };
+const ss = S.detecter({ url: 'https://m.scan-manga.com/lecture-en-ligne/Death-Penalty-Chapitre-65-FR_550385.html' });
+ss.sm = lc;
+let rs = S.appliquer(bs, ss, '2026-12-19T10:00:00Z');   // chapitre 65 <= lu 70 mais table nouvelle : on écrit
+assert(rs.modifie, 'table nouvelle : écrire');
+const t0 = bs.titres[0];
+assert.equal(t0.lu, 70, 'lu ne baisse pas'); assert(t0.url_lecture.includes('Chapitre-70'), 'url_lecture inchangée');
+assert.deepEqual(JSON.parse(JSON.stringify(t0.sm_ids)), { '100': 585005, '28.3': 111, '65': 550385 });
+assert.equal(t0.sm_slug, 'Death-Penalty'); assert.equal(t0.dernier_vf_site, 100); assert.equal(t0.date_vf_site, '2026-12-19T10:00:00Z');
+assert(!S.appliquer(bs, ss, '2026-12-20T00:00:00Z').modifie, 'rien de changé : rien');
+ss.sm = S.lireListeChapitres([{ texte: '101', valeur: '600' }, ...[{ texte: '100', valeur: '585005' }, { texte: '65', valeur: '550385' }, { texte: '28.3', valeur: '111' }]]);
+rs = S.appliquer(bs, ss, '2026-12-21T00:00:00Z');
+assert(rs.modifie && t0.dernier_vf_site === 101 && t0.date_vf_site === '2026-12-21T00:00:00Z' && t0.sm_ids['101'] === 600, 'VF du site a augmenté');
+const ss2 = S.detecter({ url: 'https://www.scan-manga.com/lecture-en-ligne/Death-Penalty-Chapitre-75-FR_7.html' }); ss2.sm = ss.sm;
+rs = S.appliquer(bs, ss2, '2026-12-22T00:00:00Z');
+assert(rs.modifie && t0.lu === 75 && t0.url_lecture.includes('Chapitre-75') && t0.date_vf_site === '2026-12-21T00:00:00Z', 'lu monte, date VF inchangée');
+console.log('Scan-Manga : table + VF du site OK');
 console.log('TOUT EST BON');

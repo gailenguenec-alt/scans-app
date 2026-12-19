@@ -26,6 +26,7 @@ export function rendreReglages(zone, apres) {
       <li>Touche l'icône Userscripts (aA ou puzzle) &gt; Installer.</li>
       <li>Ouvre un chapitre et colle ton jeton quand il est demandé (une seule fois).</li>
     </ol>
+    <p class="meta">Version du script : <b>1.2.0</b> (il note aussi la liste des chapitres Scan-Manga : le bouton « Lire » ouvre ainsi le chapitre où tu en es). Si tu avais une version plus ancienne, ouvre le lien ci-dessus et réinstalle.</p>
     <p class="meta">Pour effacer le jeton du script : ajoute <b>#scans-effacer-jeton</b> à la fin de l'adresse d'une page du site.</p>`;
   const f = $('#f-reg', zone);
   const lire = () => ({ jeton: f.jeton.value.trim(), proprio: f.proprio.value.trim(), depot: f.depot.value.trim() || 'scans-data' });

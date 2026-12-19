@@ -1,6 +1,6 @@
 // Onglet 1 : Bibliothèque (grille de couvertures).
 import { etat, sauverBibliotheque, definirLu } from './store.js';
-import { estNouveau, nombre, urlSure, luInconnu, dernierVF, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
+import { estNouveau, nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
 import { noterReprise, depuisVisite } from './suivi.js';
 import { traiterLien } from './partage.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
@@ -48,7 +48,7 @@ function carte(t) {
   const inconnu = luInconnu(t);   // chapitre lu pas renseigné : jamais « Nouveau »
   const lien = urlSure(t.url_lecture);
   const anglais = c ? urlSure(c.url_dernier) : '';   // lien vers la sortie anglaise
-  const vf = dernierVF(c), lienVF = c ? urlSure(c.url_vf) : '';
+  const vf = dernierVF(c, t), lienVF = c ? urlSure(c.url_vf) : '';
   const neuf = nouveauDepuis(t, c, depuisVisite());
   return `<article class="carte">
     <div class="couv-boite">${couverture(t)}
@@ -57,7 +57,7 @@ function carte(t) {
     </div>
     <h3>${esc(t.titre)}${neuf ? ' <span class="nouv">nouveau</span>' : ''}</h3>
     <p class="jelis">${inconnu ? 'Chapitre lu ?' : 'Où j\'en suis : ch. ' + esc(t.lu)}</p>
-    ${vf != null ? `<p class="meta vf-ligne">VF : ch. ${esc(c.dernier_vf)}${lienVF ? ` · <a class="lien-en" href="${esc(lienVF)}" target="_blank" rel="noopener noreferrer">Voir la VF</a>` : ''}</p>` : ''}
+    ${vf != null ? `<p class="meta vf-ligne">VF : ch. ${esc(vf)}${lienVF ? ` · <a class="lien-en" href="${esc(lienVF)}" target="_blank" rel="noopener noreferrer">Voir la VF</a>` : ''}</p>` : ''}
     ${nouveauEN ? `<p class="meta">Sorti en anglais : ch. ${esc(c.dernier)}${anglais ? ` · <a class="lien-en" href="${esc(anglais)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</p>` : ''}
     ${lienARepare(t) ? `<form class="reparer" data-reparer="${esc(t.id)}"><label>Colle ici le lien Scan-Manga<input name="lien" type="url" inputmode="url" placeholder="https://…" required></label><button class="btn primaire">Enregistrer</button></form>` : ''}
     <div class="btns">
@@ -83,7 +83,7 @@ async function action(act, id, zone) {
   let valeur;
   if (act === 'plus1') valeur = Math.round((nombre(t.lu) + 1) * 100) / 100;
   // « À jour VF » : on prend le dernier chapitre FRANÇAIS (jamais l'anglais).
-  if (act === 'ajour') valeur = dernierVF(etat.chapitres.titres[id]);
+  if (act === 'ajour') valeur = dernierVF(etat.chapitres.titres[id], t);
   if (valeur == null) return;
   const enCours = definirLu(t, valeur);   // met lu + maj_lu, puis enregistre
   rendreBiblio(zone);
@@ -118,7 +118,10 @@ function ouvrirEdition(t, zone) {
     const f = new FormData(e.target), avant = { ...t };
     const nouveauLu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu'));
     if (nouveauLu !== t.lu) t.maj_lu = new Date().toISOString();
-    t.titre = f.get('titre').trim() || t.titre; t.lu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu')); t.url_lecture = f.get('url').trim(); t.statut = f.get('statut');
+    const urlSaisie = f.get('url').trim();
+    t.titre = f.get('titre').trim() || t.titre; t.lu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu')); t.url_lecture = urlSaisie; t.statut = f.get('statut');
+    // Chapitre changé et lien laissé tel quel : le lien suit le nouveau chapitre (si on le connaît).
+    if (nouveauLu !== avant.lu && nouveauLu != null && urlSaisie === avant.url_lecture) t.url_lecture = lienChapitre(t, nouveauLu) || urlSaisie;
     rendreBiblio(zone);
     try { await sauverBibliotheque('Modification : ' + t.titre); toast('Enregistré'); }
     catch (er) { Object.assign(t, avant); rendreBiblio(zone); toast(er.message, true); }

@@ -1,6 +1,6 @@
 // Onglet 2 : Nouveautés + « À vérifier à la main ».
 import { etat } from './store.js';
-import { listeNouvellesVF, listeEnAvanceEN, retard, retardVF, urlSure, nouveauDepuis } from './logique.js';
+import { dernierVF, dateVF, listeNouvellesVF, listeEnAvanceEN, retard, retardVF, urlSure, nouveauDepuis } from './logique.js';
 import { depuisVisite } from './suivi.js';
 import { esc, couverture, vide } from './outils.js';
 
@@ -12,9 +12,9 @@ export function rendreNouveautes(zone) {
   zone.innerHTML = `
     <h2 class="titre-section">Nouvelle VF</h2>
     ${nouvellesVF.length ? `<ul class="liste">${nouvellesVF.map(t => {
-      const c = chaps[t.id], lien = urlSure(c.url_vf) || urlSure(t.url_lecture);
+      const c = chaps[t.id] || {}, lien = urlSure(c.url_vf) || urlSure(t.url_lecture);
       return `<li class="ligne"><div class="mini-couv">${couverture(t)}</div>
-        <div class="ligne-txt"><b>${esc(t.titre)}${neuf(t)}</b><span class="jelis">Où j'en suis : ch. ${esc(t.lu)}</span><span>VF : ch. ${esc(c.dernier_vf)} · <span class="vf-txt">+${retardVF(t, c)} VF</span> · ${esc(c.date_vf || '')}</span></div>
+        <div class="ligne-txt"><b>${esc(t.titre)}${neuf(t)}</b><span class="jelis">Où j'en suis : ch. ${esc(t.lu)}</span><span>VF : ch. ${esc(dernierVF(c, t))} · <span class="vf-txt">+${retardVF(t, c)} VF</span> · ${esc(dateVF(c, t))}</span></div>
         ${lien ? `<a class="btn primaire" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Lire en VF</a>` : ''}</li>`; }).join('')}</ul>`
       : vide('🇫🇷', 'Pas de nouvelle VF pour le moment.')}
     <h2 class="titre-section">En avance en anglais</h2>

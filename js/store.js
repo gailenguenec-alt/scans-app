@@ -1,5 +1,6 @@
 // État de l'application : données chargées, mode démo, sauvegarde.
 import { lireJson, ecrireJson, connecte } from './github.js';
+import { lienChapitre } from './logique.js';
 
 export const etat = {
   demo: true, erreur: '',
@@ -64,6 +65,9 @@ export function reinitialiserDemo() { localStorage.removeItem(CLE_DEMO); }
 // Utilisé par les boutons de la bibliothèque et par la question « Tu as lu… ? ».
 export function definirLu(titre, valeur, message) {
   titre.lu = valeur;
+  // Le lien « Lire » suit le chapitre lu (si on connaît son adresse Scan-Manga ; sinon on garde l'actuelle).
+  const lien = lienChapitre(titre, valeur);
+  if (lien) titre.url_lecture = lien;
   titre.maj_lu = new Date().toISOString();
   return sauverBibliotheque(message || `Lu : ${titre.titre} ${valeur}`);
 }

@@ -75,19 +75,37 @@ export function depuisBase64(b64) {
 // ---------- VF d'abord (le robot ajoute dernier_vf / date_vf / url_vf quand il trouve du français) ----------
 
 // Dernier chapitre français connu (nombre) ou null s'il n'y en a pas.
-export function dernierVF(chap) {
-  if (!chap || chap.dernier_vf == null || chap.dernier_vf === '') return null;
+// Priorité : Scan-Manga (titre.dernier_vf_site, lu par le script Safari), sinon MangaDex (chap.dernier_vf).
+export function dernierVF(chap, titre) {
+  const vide = v => v == null || v === '';
+  if (titre && !vide(titre.dernier_vf_site)) return nombre(titre.dernier_vf_site);
+  if (!chap || vide(chap.dernier_vf)) return null;
   return nombre(chap.dernier_vf);
+}
+// Date de la dernière VF, de la même source que dernierVF.
+export function dateVF(chap, titre) {
+  if (titre && titre.dernier_vf_site != null && titre.dernier_vf_site !== '') return titre.date_vf_site || '';
+  return (chap && chap.date_vf) || '';
+}
+
+// Lien direct vers le chapitre n de Scan-Manga (ou '' si on ne connaît pas son id).
+// n = 65 -> .../Death-Penalty-Chapitre-65-FR_550385.html ; 28.3 -> ...-Chapitre-28-3-FR_...
+export function lienChapitre(titre, n) {
+  if (!titre || !titre.sm_slug || !titre.sm_ids || n == null || n === '') return '';
+  const cle = String(nombre(n));
+  const id = titre.sm_ids[cle];
+  if (!id) return '';
+  return `https://www.scan-manga.com/lecture-en-ligne/${titre.sm_slug}-Chapitre-${cle.replace('.', '-')}-FR_${id}.html`;
 }
 
 // Nouvelle VF : un chapitre français plus récent que le dernier lu (jamais si lu inconnu).
 export function nouveauVF(titre, chap) {
-  const vf = dernierVF(chap);
+  const vf = dernierVF(chap, titre);
   return vf != null && !luInconnu(titre) && vf > nombre(titre.lu);
 }
 
 export function retardVF(titre, chap) {
-  return nouveauVF(titre, chap) ? Math.ceil(dernierVF(chap) - nombre(titre.lu)) : 0;
+  return nouveauVF(titre, chap) ? Math.ceil(dernierVF(chap, titre) - nombre(titre.lu)) : 0;
 }
 
 // Badge de la carte : VF en priorité (vert), sinon EN discret, sinon rien.
@@ -99,16 +117,16 @@ export function badge(titre, chap) {
 }
 
 // Valeur de « À jour VF » : le dernier chapitre français, ou null si pas de VF (bouton absent).
-export function valeurAJourVF(chap) { return dernierVF(chap); }
+export function valeurAJourVF(chap, titre) { return dernierVF(chap, titre); }
 // Le bouton « À jour VF » s'affiche s'il y a de la VF à rattraper (ou si lu est inconnu).
 export function peutAJourVF(titre, chap) {
-  return dernierVF(chap) != null && (nouveauVF(titre, chap) || luInconnu(titre));
+  return dernierVF(chap, titre) != null && (nouveauVF(titre, chap) || luInconnu(titre));
 }
 
 // Nouvelles VF, la plus récente d'abord.
 export function listeNouvellesVF(titres, chaps) {
   return titres.filter(t => nouveauVF(t, chaps[t.id]))
-    .sort((a, b) => String(chaps[b.id].date_vf || '').localeCompare(String(chaps[a.id].date_vf || '')));
+    .sort((a, b) => dateVF(chaps[b.id], b).localeCompare(dateVF(chaps[a.id], a)));
 }
 // En avance en anglais seulement (ceux qui ont déjà une nouvelle VF sont dans l'autre section).
 export function listeEnAvanceEN(titres, chaps) {
@@ -121,8 +139,8 @@ export function apres(date, depuis) {
   return String(date).slice(0, 10) > String(depuis).slice(0, 10);
 }
 export function nouveauDepuis(titre, chap, depuis) {
-  if (!chap) return false;
-  return (nouveauVF(titre, chap) && apres(chap.date_vf, depuis)) || (estNouveau(titre, chap) && apres(chap.date_dernier, depuis));
+  chap = chap || {};
+  return (nouveauVF(titre, chap) && apres(dateVF(chap, titre), depuis)) || (estNouveau(titre, chap) && apres(chap.date_dernier, depuis));
 }
 // Nombre affiché sur la pastille : nouvelles VF + sorties EN arrivées depuis la dernière visite.
 export function compteurPastille(titres, chaps, depuis) {
@@ -133,7 +151,7 @@ export function compteurPastille(titres, chaps, depuis) {
 // Écart = chapitres de retard (VF si elle existe, sinon anglais).
 export function ecart(titre, chap) {
   if (luInconnu(titre)) return 0;
-  const vf = dernierVF(chap);
+  const vf = dernierVF(chap, titre);
   if (vf != null) return Math.max(0, vf - nombre(titre.lu));
   return retard(titre, chap);
 }

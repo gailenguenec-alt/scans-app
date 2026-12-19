@@ -1,7 +1,7 @@
 // Test de la règle « Nouveau » et des devinettes. Lancer : node outils/test-logique.mjs
 import assert from 'node:assert';
 import { estNouveau, retard, devinerTitre, devinerSite, nombre, listeNouveautes, luInconnu,
-  dernierVF, nouveauVF, badge, peutAJourVF, valeurAJourVF, trier, lienARepare, listeNouvellesVF, listeEnAvanceEN, nouveauDepuis, compteurPastille, urlSure } from '../js/logique.js';
+  dernierVF, nouveauVF, badge, peutAJourVF, valeurAJourVF, trier, lienARepare, listeNouvellesVF, listeEnAvanceEN, nouveauDepuis, compteurPastille, urlSure, lienChapitre, dateVF } from '../js/logique.js';
 assert(estNouveau({ lu: 118 }, { dernier: 120.5 }));
 assert(!estNouveau({ lu: 120.5 }, { dernier: 120.5 }));
 assert(!estNouveau({ lu: 5 }, undefined));
@@ -78,3 +78,23 @@ assert.equal(trouverTitre(bib, analyserLien(liens.find(l => l.includes('goblin-c
 assert.equal(trouverTitre(bib, analyserLien(liens[1])), null);
 assert.equal(titreLisible('Duke-s'), "Duke's");
 console.log('Liens : OK (' + liens.length + ' reconnus)');
+
+// ---------- Le lien suit le chapitre lu + VF réelle Scan-Manga ----------
+const dp = { id: 'dp', titre: 'Death Penalty', lu: 64, url_lecture: 'x', sm_slug: 'Death-Penalty', sm_ids: { '65': 550385, '28.3': 777, '100': 585005 } };
+assert.equal(lienChapitre(dp, 65), 'https://www.scan-manga.com/lecture-en-ligne/Death-Penalty-Chapitre-65-FR_550385.html');
+assert.equal(lienChapitre(dp, 28.3), 'https://www.scan-manga.com/lecture-en-ligne/Death-Penalty-Chapitre-28-3-FR_777.html');
+assert.equal(lienChapitre(dp, 66), ''); assert.equal(lienChapitre({ titre: 'a' }, 1), ''); assert.equal(lienChapitre(dp, null), '');
+// +1 change l'URL (definirLu de store.js : testé via une copie de la même règle, sans réseau)
+const { definirLu, etat } = await import('../js/store.js');
+etat.demo = true; globalThis.localStorage = { setItem() {}, getItem() { return null; }, removeItem() {} };
+definirLu(dp, 65); assert.equal(dp.lu, 65); assert(dp.url_lecture.endsWith('Chapitre-65-FR_550385.html'), 'lu=65 -> lien 65');
+definirLu(dp, 66); assert.equal(dp.lu, 66); assert(dp.url_lecture.endsWith('Chapitre-65-FR_550385.html'), 'chapitre inconnu : URL gardée');
+// Priorité VF : site > MangaDex
+const chp = { dernier_vf: 90, date_vf: '2026-01-01' };
+assert.equal(dernierVF(chp), 90); assert.equal(dernierVF(chp, dp), 90);
+dp.dernier_vf_site = 100; dp.date_vf_site = '2026-12-01';
+assert.equal(dernierVF(chp, dp), 100); assert.equal(dernierVF(undefined, dp), 100); assert.equal(dateVF(chp, dp), '2026-12-01');
+assert.deepEqual(badge(dp, chp), { type: 'VF', n: 34, texte: '+34 VF' });
+assert(peutAJourVF(dp, undefined) && valeurAJourVF(chp, dp) === 100);
+assert.equal(listeNouvellesVF([dp], {}).length, 1);
+console.log('Lien du chapitre + VF site : OK');

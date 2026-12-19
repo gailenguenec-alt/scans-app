@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mes scans : suivi automatique
 // @namespace    https://gailenguenec-alt.github.io/scans-app/
-// @version      1.1.0
+// @version      1.2.0
 // @description  Note tout seul le chapitre que tu lis (titre + numéro + adresse seulement) dans ta bibliothèque « Mes scans ».
 // @match        *://*.scan-manga.com/*
 // @match        *://aniverse.fr/*
@@ -175,25 +175,59 @@
     return id;
   }
 
+  // Lit la liste des chapitres de Scan-Manga (<select id="select_chapter">).
+  // options = [{ texte: '100', valeur: '585005' }, ...]  ->  { ids: { '100': 585005, ... }, vf: 100 } ou null.
+  // On ne garde que le numéro et l'id : rien d'autre (pas d'images).
+  function lireListeChapitres(options) {
+    const ids = {}; let vf = null, n = 0;
+    for (const o of options || []) {
+      const m = String(o.texte || '').trim().match(/^(?:chapitre\s*)?(\d+(?:[.,]\d+)?)$/i);
+      const id = /^\d+$/.test(String(o.valeur || '').trim()) ? Number(o.valeur) : null;
+      if (!m || !id) continue;
+      const cle = String(Number(m[1].replace(',', '.')));   // « 065 » -> « 65 »
+      ids[cle] = id; n++;
+      if (vf == null || Number(cle) > vf) vf = Number(cle);
+    }
+    return n ? { ids, vf } : null;
+  }
+
+  // Recopie la table sm_ids / sm_slug / dernier_vf_site dans le titre. Renvoie true si quelque chose a changé.
+  function noterSm(t, s, maintenant) {
+    const sm = s.sm; if (!sm || !sm.ids) return false;
+    let change = false;
+    if (JSON.stringify(t.sm_ids || null) !== JSON.stringify(sm.ids)) { t.sm_ids = sm.ids; change = true; }
+    if (s.slug && t.sm_slug !== s.slug) { t.sm_slug = s.slug; change = true; }
+    if (sm.vf != null && !(Number(t.dernier_vf_site) >= sm.vf)) {   // la VF du site a augmenté (ou première fois)
+      t.dernier_vf_site = sm.vf; t.date_vf_site = maintenant; change = true;
+    }
+    return change;
+  }
+
   // Applique le suivi sur les données. Renvoie { modifie, message } (data est modifié sur place).
   function appliquer(data, s, maintenant) {
     if (!data || !Array.isArray(data.titres)) throw new Error('bibliotheque.json invalide');
     const t = trouverTitre(data.titres, s.noms);
     if (t) {
+      // Table des chapitres Scan-Manga : écrite si elle (ou la dernière VF) a changé, même si le chapitre n'est pas nouveau.
+      let change = noterSm(t, s, maintenant);
       const lu = t.lu == null ? null : Number(t.lu);
-      if (lu != null && s.chapitre <= lu) return { modifie: false, message: '' };   // rien de nouveau : on n'envoie rien
-      t.lu = s.chapitre; t.url_lecture = s.lien; t.maj_lu = maintenant;
-      return { modifie: true, message: 'Suivi auto : ' + t.titre + ' ch. ' + s.chapitre };
+      if (lu == null || s.chapitre > lu) {   // jamais de retour en arrière sur lu
+        t.lu = s.chapitre; t.url_lecture = s.lien; t.maj_lu = maintenant; change = true;
+        return { modifie: true, message: 'Suivi auto : ' + t.titre + ' ch. ' + s.chapitre };
+      }
+      return change ? { modifie: true, message: 'Suivi auto : liste des chapitres de ' + t.titre } : { modifie: false, message: '' };
     }
-    data.titres.push({ id: idUnique(data.titres, s.serie), titre: s.serie, url_lecture: s.lien, site: s.site, lu: s.chapitre,
+    const neuf = { id: idUnique(data.titres, s.serie), titre: s.serie, url_lecture: s.lien, site: s.site, lu: s.chapitre,
       statut: 'en_cours', anilist_id: null, mangadex_id: null, couverture: null, genres: [], tags: [],
-      ajoute: maintenant, maj_lu: maintenant, source: { type: 'auto', url: '' } });
+      ajoute: maintenant, maj_lu: maintenant, source: { type: 'auto', url: '' } };
+    noterSm(neuf, s, maintenant);
+    data.titres.push(neuf);
     return { modifie: true, message: 'Suivi auto : ' + s.serie + ' ch. ' + s.chapitre };
   }
 
   // Exposé pour les tests (node n'a pas de « document »).
   if (typeof document === 'undefined') {
-    globalThis.SuiviAuto = { titreLisible, normaliser, analyserLien, analyserTitre, detecter, trouverTitre, appliquer, idUnique };
+    globalThis.SuiviAuto = { titreLisible, normaliser, analyserLien, analyserTitre, detecter, trouverTitre, appliquer, idUnique, lireListeChapitres };
     return;
   }
 
@@ -334,6 +368,13 @@
     return { url: location.href, titreOnglet: document.title, h1: h1.trim().slice(0, 200), extras };
   }
 
+  // --- Scan-Manga : liste des chapitres de la page (numéro + id seulement) ---
+  function lireSm(s) {
+    if (!s || s.site !== 'scan-manga.com') return null;
+    const opts = Array.from(document.querySelectorAll('#select_chapter option')).map(o => ({ texte: o.textContent, valeur: o.value }));
+    return lireListeChapitres(opts);
+  }
+
   // --- Surveillance : 20 s sur le même chapitre avant d'enregistrer (marche aussi pour les SPA) ---
   let cleEnCours = '', minuteur = null, dejaFait = '';
   function verifier() {
@@ -350,6 +391,7 @@
       let s2 = null; try { s2 = detecter(lirePage()); } catch (e) {}
       if (!s2 || s2.slug + '|' + s2.chapitre + '|' + s2.lien !== cle) return;
       dejaFait = cle;
+      s2.sm = lireSm(s2);
       try { await enregistrer(s2); }
       catch (e) {
         dejaFait = '';
