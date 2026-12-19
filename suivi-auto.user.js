@@ -1,27 +1,37 @@
 // ==UserScript==
 // @name         Mes scans : suivi automatique
 // @namespace    https://gailenguenec-alt.github.io/scans-app/
-// @version      1.2.0
+// @version      1.3.0
 // @description  Note tout seul le chapitre que tu lis (titre + numéro + adresse seulement) dans ta bibliothèque « Mes scans ».
-// @match        *://*.scan-manga.com/*
+// @match        *://scan-manga.com/*
+// @match        *://www.scan-manga.com/*
 // @match        *://aniverse.fr/*
-// @match        *://*.aniverse.fr/*
+// @match        *://www.aniverse.fr/*
 // @match        *://phenixscans.fr/*
-// @match        *://*.phenixscans.fr/*
+// @match        *://www.phenixscans.fr/*
 // @match        *://manga-scantrad.io/*
-// @match        *://*.manga-scantrad.io/*
+// @match        *://www.manga-scantrad.io/*
 // @match        *://anime-sama.fr/*
+// @match        *://www.anime-sama.fr/*
+// @match        *://webtoons.com/*
+// @match        *://www.webtoons.com/*
+// @match        *://sushiscan.fr/*
+// @match        *://www.sushiscan.fr/*
+// @match        *://sushiscan.net/*
+// @match        *://www.sushiscan.net/*
+// @match        *://m.scan-manga.com/*
+// @match        *://*.scan-manga.com/*
+// @match        *://*.aniverse.fr/*
+// @match        *://*.phenixscans.fr/*
+// @match        *://*.manga-scantrad.io/*
 // @match        *://*.anime-sama.fr/*
 // @match        *://*.webtoons.com/*
-// @match        *://sushiscan.fr/*
 // @match        *://*.sushiscan.net/*
-// @connect      api.github.com
 // @grant        GM.getValue
 // @grant        GM.setValue
 // @grant        GM.deleteValue
 // @grant        GM.xmlHttpRequest
-// @grant        GM.registerMenuCommand
-// @grant        GM_registerMenuCommand
+// @inject-into  content
 // @noframes
 // @run-at       document-idle
 // ==/UserScript==
@@ -235,22 +245,27 @@
   // PARTIE 2 : DANS LA PAGE (stockage, réseau, toast, surveillance)
   // =====================================================================
 
-  const DELAI_LECTURE = 20000;   // 20 s sur la page avant d'enregistrer
+  const VERSION = '1.3.0';
+  const DELAI_LECTURE = 8000;   // 8 s sur la page avant d'enregistrer
   const FICHIER = 'bibliotheque.json';
   const GM_OK = typeof GM !== 'undefined' && GM;
 
+  // --- État affiché dans la pastille de diagnostic ---
+  const diag = { site: '', chapitre: null, action: 'rien encore', code: '' };
+  const noter = (action, code) => { diag.action = action; diag.code = code == null ? '' : String(code); majPastille(); };
+
   // --- Stockage : GM.* (asynchrone), repli localStorage ---
   async function lireVal(cle) {
-    if (GM_OK && GM.getValue) return GM.getValue(cle, null);
+    try { if (GM_OK && GM.getValue) return await GM.getValue(cle, null); } catch (e) {}
     try { return JSON.parse(localStorage.getItem('suiviAuto.' + cle)); } catch (e) { return null; }
   }
   async function ecrireVal(cle, v) {
-    if (GM_OK && GM.setValue) return GM.setValue(cle, v);
+    try { if (GM_OK && GM.setValue) return await GM.setValue(cle, v); } catch (e) {}
     localStorage.setItem('suiviAuto.' + cle, JSON.stringify(v));
   }
   async function effacerVal(cle) {
-    if (GM_OK && GM.deleteValue) return GM.deleteValue(cle);
-    localStorage.removeItem('suiviAuto.' + cle);
+    try { if (GM_OK && GM.deleteValue) await GM.deleteValue(cle); } catch (e) {}
+    try { localStorage.removeItem('suiviAuto.' + cle); } catch (e) {}
   }
 
   // --- Petit message discret en bas de page ---
@@ -260,30 +275,29 @@
     d.setAttribute('style', 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;' +
       'background:rgba(20,20,20,.9);color:#fff;font:13px/1.3 -apple-system,sans-serif;padding:8px 14px;border-radius:16px;' +
       'box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;max-width:90vw;text-align:center');
-    document.body.appendChild(d);
+    (document.body || document.documentElement).appendChild(d);
     setTimeout(() => d.remove(), 3000);
   }
 
-  // --- Jeton : demandé une seule fois, jamais affiché ---
-  // Sur iPhone, Safari bloque une fenêtre « prompt » ouverte par un minuteur :
-  // on affiche donc un bouton à toucher (geste de l'utilisateur) pour coller le jeton.
+  // --- Jeton : demandé au toucher (Safari bloque un prompt lancé par un minuteur) ---
+  async function demanderJeton() {
+    const jeton = (prompt('Mes scans : colle ton jeton GitHub (dépôt scans-data).') || '').trim();
+    if (!jeton) return false;
+    await ecrireVal('config', { jeton, proprio: 'gailenguenec-alt', depot: 'scans-data' });
+    toast('Mes scans : jeton enregistré');
+    document.getElementById('mes-scans-jeton')?.remove();
+    return true;
+  }
   function boutonJeton(apres) {
     if (document.getElementById('mes-scans-jeton')) return;
     const b = document.createElement('button');
     b.id = 'mes-scans-jeton';
     b.textContent = '📚 Mes scans : touche ici pour coller ton jeton';
-    b.setAttribute('style', 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483647;' +
+    b.setAttribute('style', 'position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:2147483647;' +
       'background:#7c5cff;color:#fff;font:15px/1.3 -apple-system,sans-serif;padding:12px 18px;border:0;border-radius:18px;' +
       'box-shadow:0 2px 10px rgba(0,0,0,.5);max-width:92vw');
-    b.addEventListener('click', async () => {
-      const jeton = (prompt('Mes scans : colle ton jeton GitHub (dépôt scans-data).') || '').trim();
-      if (!jeton) return;
-      await ecrireVal('config', { jeton, proprio: 'gailenguenec-alt', depot: 'scans-data' });
-      b.remove();
-      toast('Mes scans : jeton enregistré');
-      if (apres) apres();
-    });
-    document.body.appendChild(b);
+    b.addEventListener('click', async () => { if (await demanderJeton() && apres) apres(); });
+    (document.body || document.documentElement).appendChild(b);
   }
 
   async function configuration(apres) {
@@ -292,21 +306,30 @@
     boutonJeton(apres);
     return null;
   }
-  async function effacerJeton() { await effacerVal('config'); toast('Mes scans : jeton effacé'); }
+  async function effacerJeton() { await effacerVal('config'); toast('Mes scans : jeton effacé'); majPastille(); }
 
-  // --- Réseau : GM.xmlHttpRequest (contourne la CSP des sites), repli fetch ---
-  function http(methode, url, entetes, corps) {
+  // --- Réseau : GM.xmlHttpRequest d'abord ; s'il manque ou échoue, repli fetch ---
+  function viaGM(methode, url, entetes, corps) {
     const gmx = GM_OK && GM.xmlHttpRequest ? GM.xmlHttpRequest : (typeof GM_xmlhttpRequest !== 'undefined' ? GM_xmlhttpRequest : null);
-    if (gmx) {
-      return new Promise((ok, ko) => {
-        let fini = false;
-        const fin = (r) => { if (!fini) { fini = true; ok({ status: r.status, texte: r.responseText || '' }); } };
+    if (!gmx) return Promise.reject(new Error('GM.xmlHttpRequest absent'));
+    return new Promise((ok, ko) => {
+      let fini = false;
+      const fin = (r) => { if (!fini) { fini = true; ok({ status: r.status, texte: r.responseText || '' }); } };
+      const rate = (e) => { if (!fini) { fini = true; ko(e instanceof Error ? e : new Error('réseau')); } };
+      try {
         const p = gmx({ method: methode, url, headers: entetes, data: corps, timeout: 20000,
-          onload: fin, onerror: () => { if (!fini) { fini = true; ko(new Error('réseau')); } }, ontimeout: () => { if (!fini) { fini = true; ko(new Error('délai')); } } });
-        if (p && typeof p.then === 'function') p.then(fin, e => { if (!fini) { fini = true; ko(e); } });   // GM.xmlHttpRequest renvoie parfois une promesse
-      });
+          onload: fin, onerror: () => rate(new Error('réseau')), ontimeout: () => rate(new Error('délai')) });
+        if (p && typeof p.then === 'function') p.then(fin, rate);   // GM.xmlHttpRequest renvoie parfois une promesse
+      } catch (e) { rate(e); }
+    });
+  }
+  async function http(methode, url, entetes, corps) {
+    try { return await viaGM(methode, url, entetes, corps); }
+    catch (e) {
+      // Repli : fetch (api.github.com accepte le CORS avec Authorization)
+      const r = await fetch(url, { method: methode, headers: entetes, body: corps });
+      return { status: r.status, texte: await r.text() };
     }
-    return fetch(url, { method: methode, headers: entetes, body: corps }).then(async r => ({ status: r.status, texte: await r.text() }));
   }
 
   const versBase64 = txt => { const o = new TextEncoder().encode(txt); let s = ''; o.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
@@ -321,6 +344,7 @@
       // Lit le fichier : { data, sha }
       async lire() {
         const r = await http('GET', base, ent('application/vnd.github+json'));
+        noter('lecture GitHub', r.status);
         if (r.status === 401 || r.status === 403) throw new ErreurJeton();
         if (r.status !== 200) throw new Error('lecture ' + r.status);
         const j = JSON.parse(r.texte);
@@ -335,6 +359,7 @@
       async ecrire(data, sha, message) {
         const corps = JSON.stringify({ message, sha, content: versBase64(JSON.stringify(data, null, 2) + '\n') });
         const r = await http('PUT', base, { ...ent('application/vnd.github+json'), 'Content-Type': 'application/json' }, corps);
+        noter('écriture GitHub', r.status);
         if (r.status === 401 || r.status === 403) throw new ErreurJeton();
         return r.status;
       },
@@ -345,14 +370,14 @@
   async function enregistrer(s) {
     const c = await configuration(() => enregistrer(s).catch(e =>
       toast(e instanceof ErreurJeton ? 'Mes scans : jeton refusé' : 'Mes scans : erreur réseau')));
-    if (!c) return;
+    if (!c) { noter('pas de jeton'); return; }
     const gh = api(c);
     for (let essai = 0; essai < 3; essai++) {
       const { data, sha } = await gh.lire();
       const res = appliquer(data, s, new Date().toISOString());
-      if (!res.modifie) return;
+      if (!res.modifie) { noter('déjà à jour', 200); return; }
       const statut = await gh.ecrire(data, sha, res.message);
-      if (statut === 200 || statut === 201) { toast('✓ Mes scans : ch. ' + s.chapitre); return; }
+      if (statut === 200 || statut === 201) { noter('noté : ch. ' + s.chapitre, statut); toast('✓ Mes scans : ch. ' + s.chapitre); return; }
       if (statut !== 409 && statut !== 422) throw new Error('écriture ' + statut);
     }
     throw new Error('conflit répété');
@@ -375,17 +400,74 @@
     return lireListeChapitres(opts);
   }
 
-  // --- Surveillance : 20 s sur le même chapitre avant d'enregistrer (marche aussi pour les SPA) ---
+  // --- Pastille de diagnostic « 📚 » (toujours là, coin bas droit) ---
+  let pastille = null, panneau = null;
+  function textePanneau() {
+    return [
+      'Mes scans : suivi auto v' + VERSION,
+      'Site reconnu : ' + (diag.site || 'non'),
+      'Chapitre détecté : ' + (diag.chapitre != null ? diag.chapitre : 'aucun'),
+      'Jeton : ' + (diag.jeton ? 'oui' : 'non'),
+      'Dernière action : ' + diag.action + (diag.code ? ' (HTTP ' + diag.code + ')' : ''),
+    ].join('\n');
+  }
+  function majPastille() {
+    if (!panneau || panneau.hidden) return;
+    panneau.querySelector('pre').textContent = textePanneau();
+  }
+  async function rafraichirDiag() {
+    let s = null; try { s = detecter(lirePage()); } catch (e) {}
+    const a = analyserLien(location.href);
+    diag.site = (s && s.site) || (a && a.site) || (/scan-manga|aniverse|phenixscans|manga-scantrad|anime-sama|webtoons|sushiscan/.test(location.hostname) ? location.hostname.replace(/^(www|m)\./, '') : '');
+    diag.chapitre = s ? s.chapitre : null;
+    const c = await lireVal('config'); diag.jeton = !!(c && c.jeton);
+    majPastille();
+  }
+  function creerBouton(texte, fond, action) {
+    const b = document.createElement('button');
+    b.textContent = texte;
+    b.setAttribute('style', 'display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;color:#fff;font:14px -apple-system,sans-serif;background:' + fond);
+    b.addEventListener('click', action);
+    return b;
+  }
+  function creerPastille() {
+    if (document.getElementById('mes-scans-pastille')) return;
+    const racine = document.body || document.documentElement;
+    pastille = document.createElement('div');
+    pastille.id = 'mes-scans-pastille';
+    pastille.textContent = '📚';
+    pastille.setAttribute('style', 'position:fixed;right:10px;bottom:10px;z-index:2147483647;width:34px;height:34px;line-height:34px;' +
+      'text-align:center;font-size:18px;background:rgba(20,20,20,.55);border-radius:50%;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer');
+    panneau = document.createElement('div');
+    panneau.id = 'mes-scans-panneau'; panneau.hidden = true;
+    panneau.setAttribute('style', 'position:fixed;right:10px;bottom:52px;z-index:2147483647;width:min(300px,86vw);background:#1c1c22;color:#fff;' +
+      'font:13px/1.4 -apple-system,sans-serif;padding:12px;border-radius:14px;box-shadow:0 3px 14px rgba(0,0,0,.6)');
+    const pre = document.createElement('pre');
+    pre.setAttribute('style', 'margin:0;white-space:pre-wrap;font:inherit');
+    panneau.appendChild(pre);
+    panneau.appendChild(creerBouton('Coller / changer le jeton', '#7c5cff', async () => { await demanderJeton(); rafraichirDiag(); }));
+    panneau.appendChild(creerBouton('Effacer le jeton', '#a33', async () => { await effacerJeton(); rafraichirDiag(); }));
+    pastille.addEventListener('click', async () => {
+      panneau.hidden = !panneau.hidden;
+      if (!panneau.hidden) { await rafraichirDiag(); }
+    });
+    racine.appendChild(panneau); racine.appendChild(pastille);
+  }
+
+  // --- Surveillance : 8 s sur le même chapitre avant d'enregistrer (marche aussi pour les SPA) ---
   let cleEnCours = '', minuteur = null, dejaFait = '';
   function verifier() {
+    if (!document.getElementById('mes-scans-pastille')) creerPastille();   // si la page l'a effacée
     let s = null;
     try { s = detecter(lirePage()); } catch (e) { s = null; }
     const cle = s ? s.slug + '|' + s.chapitre + '|' + s.lien : '';
     if (cle === cleEnCours) return;          // rien n'a changé
     cleEnCours = cle;
     clearTimeout(minuteur);
+    rafraichirDiag();
     if (!s || cle === dejaFait) return;
-    toast('📚 Mes scans : ch. ' + s.chapitre + ' détecté (noté dans 20 s)');
+    noter('chapitre détecté, attente ' + (DELAI_LECTURE / 1000) + ' s');
+    toast('📚 Mes scans : ch. ' + s.chapitre + ' détecté (noté dans ' + (DELAI_LECTURE / 1000) + ' s)');
     minuteur = setTimeout(async () => {
       // On revérifie : on est toujours sur le même chapitre ?
       let s2 = null; try { s2 = detecter(lirePage()); } catch (e) {}
@@ -395,15 +477,15 @@
       try { await enregistrer(s2); }
       catch (e) {
         dejaFait = '';
+        noter('erreur : ' + (e && e.message ? e.message : e), diag.code);
         toast(e instanceof ErreurJeton ? 'Mes scans : jeton refusé' : 'Mes scans : erreur réseau');
       }
     }, DELAI_LECTURE);
   }
 
   // --- Démarrage ---
-  // Effacer le jeton : menu du script, ou ouvrir n'importe quelle page du site avec #scans-effacer-jeton
-  const reg = GM_OK && GM.registerMenuCommand ? GM.registerMenuCommand : (typeof GM_registerMenuCommand !== 'undefined' ? GM_registerMenuCommand : null);
-  try { if (reg) reg('Mes scans : effacer le jeton', effacerJeton); } catch (e) {}
+  // Effacer le jeton : ouvrir n'importe quelle page du site avec #scans-effacer-jeton (ou bouton du panneau)
+  creerPastille();
   if (location.hash === '#scans-effacer-jeton') { effacerJeton(); return; }
 
   verifier();

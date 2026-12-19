@@ -42,11 +42,22 @@ export function rendreBiblio(zone) {
   zone.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act, b.dataset.id, zone));
 }
 
+// Adresse à ouvrir avec « Lire » : le chapitre lu (lienChapitre) si on le connaît, sinon url_lecture.
+// Dans l'appli installée sur iPhone, un lien normal s'ouvre dans une vue sans extensions :
+// « x-safari-https:// » lance le vrai Safari (où le script de suivi tourne).
+function lienLire(t) {
+  const base = urlSure((t.lu != null && t.lu !== '' ? lienChapitre(t, t.lu) : '') || t.url_lecture);
+  if (!base) return '';
+  const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (standalone && /iPhone|iPad/.test(navigator.userAgent) && base.startsWith('https://')) return 'x-safari-' + base;
+  return base;
+}
+
 function carte(t) {
   const c = etat.chapitres.titres[t.id];
   const bd = badge(t, c);
   const inconnu = luInconnu(t);   // chapitre lu pas renseigné : jamais « Nouveau »
-  const lien = urlSure(t.url_lecture);
+  const lien = lienLire(t);
   const vf = dernierVF(c, t), lienVF = c ? urlSure(c.url_vf) : '';
   const neuf = nouveauDepuis(t, c, depuisVisite());
   return `<article class="carte">
