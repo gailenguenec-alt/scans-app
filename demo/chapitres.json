@@ -7,7 +7,10 @@
    "url_dernier": "https://exemple-scans.org/serie/t1/chapitre-121",
    "etat": "ok",
    "echecs": 0,
-   "methode": "html"
+   "methode": "html",
+   "dernier_vf": 120,
+   "date_vf": "2026-12-17",
+   "url_vf": "https://fr.exemple.org/t1/chapitre-120"
   },
   "t2": {
    "dernier": 45,
@@ -23,7 +26,10 @@
    "url_dernier": "https://exemple-scans.org/serie/t3/chapitre-32.5",
    "etat": "ok",
    "echecs": 0,
-   "methode": "html"
+   "methode": "html",
+   "dernier_vf": 30,
+   "date_vf": "2026-12-14",
+   "url_vf": "https://fr.exemple.org/t3/chapitre-30"
   },
   "t4": {
    "dernier": 203,
@@ -31,7 +37,10 @@
    "url_dernier": "https://manga-demo.com/serie/t4/chapitre-203",
    "etat": "ok",
    "echecs": 0,
-   "methode": "html"
+   "methode": "html",
+   "dernier_vf": 201,
+   "date_vf": "2026-12-18",
+   "url_vf": "https://fr.exemple.org/t4/chapitre-201"
   },
   "t5": {
    "dernier": 15,

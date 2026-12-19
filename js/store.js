@@ -59,3 +59,11 @@ async function ecrireBiblio(message) {
 }
 
 export function reinitialiserDemo() { localStorage.removeItem(CLE_DEMO); }
+
+// Change le chapitre lu d'un titre, note la date du changement (maj_lu) et enregistre.
+// Utilisé par les boutons de la bibliothèque et par la question « Tu as lu… ? ».
+export function definirLu(titre, valeur, message) {
+  titre.lu = valeur;
+  titre.maj_lu = new Date().toISOString();
+  return sauverBibliotheque(message || `Lu : ${titre.titre} ${valeur}`);
+}

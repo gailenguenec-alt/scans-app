@@ -71,3 +71,82 @@ export function depuisBase64(b64) {
   const s = atob(b64.replace(/\s/g, '')); const o = Uint8Array.from(s, c => c.charCodeAt(0));
   return new TextDecoder().decode(o);
 }
+
+// ---------- VF d'abord (le robot ajoute dernier_vf / date_vf / url_vf quand il trouve du français) ----------
+
+// Dernier chapitre français connu (nombre) ou null s'il n'y en a pas.
+export function dernierVF(chap) {
+  if (!chap || chap.dernier_vf == null || chap.dernier_vf === '') return null;
+  return nombre(chap.dernier_vf);
+}
+
+// Nouvelle VF : un chapitre français plus récent que le dernier lu (jamais si lu inconnu).
+export function nouveauVF(titre, chap) {
+  const vf = dernierVF(chap);
+  return vf != null && !luInconnu(titre) && vf > nombre(titre.lu);
+}
+
+export function retardVF(titre, chap) {
+  return nouveauVF(titre, chap) ? Math.ceil(dernierVF(chap) - nombre(titre.lu)) : 0;
+}
+
+// Badge de la carte : VF en priorité (vert), sinon EN discret, sinon rien.
+// Renvoie { type: 'VF'|'EN'|null, n, texte }.
+export function badge(titre, chap) {
+  if (nouveauVF(titre, chap)) { const n = retardVF(titre, chap); return { type: 'VF', n, texte: `+${n} VF` }; }
+  if (estNouveau(titre, chap)) { const n = retard(titre, chap); return { type: 'EN', n, texte: `+${n} EN` }; }
+  return { type: null, n: 0, texte: '' };
+}
+
+// Valeur de « À jour VF » : le dernier chapitre français, ou null si pas de VF (bouton absent).
+export function valeurAJourVF(chap) { return dernierVF(chap); }
+// Le bouton « À jour VF » s'affiche s'il y a de la VF à rattraper (ou si lu est inconnu).
+export function peutAJourVF(titre, chap) {
+  return dernierVF(chap) != null && (nouveauVF(titre, chap) || luInconnu(titre));
+}
+
+// Nouvelles VF, la plus récente d'abord.
+export function listeNouvellesVF(titres, chaps) {
+  return titres.filter(t => nouveauVF(t, chaps[t.id]))
+    .sort((a, b) => String(chaps[b.id].date_vf || '').localeCompare(String(chaps[a.id].date_vf || '')));
+}
+// En avance en anglais seulement (ceux qui ont déjà une nouvelle VF sont dans l'autre section).
+export function listeEnAvanceEN(titres, chaps) {
+  return listeNouveautes(titres, chaps).filter(t => !nouveauVF(t, chaps[t.id]));
+}
+
+// « Nouveau depuis ta dernière visite » : date (AAAA-MM-JJ…) strictement après le jour de la visite.
+export function apres(date, depuis) {
+  if (!date || !depuis) return false;
+  return String(date).slice(0, 10) > String(depuis).slice(0, 10);
+}
+export function nouveauDepuis(titre, chap, depuis) {
+  if (!chap) return false;
+  return (nouveauVF(titre, chap) && apres(chap.date_vf, depuis)) || (estNouveau(titre, chap) && apres(chap.date_dernier, depuis));
+}
+// Nombre affiché sur la pastille : nouvelles VF + sorties EN arrivées depuis la dernière visite.
+export function compteurPastille(titres, chaps, depuis) {
+  return titres.filter(t => nouveauVF(t, chaps[t.id]) || (estNouveau(t, chaps[t.id]) && apres(chaps[t.id].date_dernier, depuis))).length;
+}
+
+// ---------- Tri de la bibliothèque ----------
+// Écart = chapitres de retard (VF si elle existe, sinon anglais).
+export function ecart(titre, chap) {
+  if (luInconnu(titre)) return 0;
+  const vf = dernierVF(chap);
+  if (vf != null) return Math.max(0, vf - nombre(titre.lu));
+  return retard(titre, chap);
+}
+// mode : 'recent' (lu récemment), 'ecart' (plus gros écart), 'az'. Ne modifie pas la liste d'origine.
+export function trier(titres, chaps, mode) {
+  const az = (a, b) => a.titre.localeCompare(b.titre, 'fr', { sensitivity: 'base' });
+  const l = [...titres];
+  if (mode === 'az') return l.sort(az);
+  if (mode === 'ecart') return l.sort((a, b) => ecart(b, chaps[b.id]) - ecart(a, chaps[a.id]) || az(a, b));
+  // récent : maj_lu la plus récente d'abord, ceux sans date à la fin
+  return l.sort((a, b) => String(b.maj_lu || '').localeCompare(String(a.maj_lu || '')) || az(a, b));
+}
+
+// ---------- Liens à réparer ----------
+// Le robot met parfois une recherche Google à la place du vrai lien Scan-Manga.
+export function lienARepare(titre) { return /google\.[a-z.]+\/search/i.test(String(titre.url_lecture || '')); }

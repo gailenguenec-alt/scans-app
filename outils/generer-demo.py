@@ -65,6 +65,15 @@ for i, (id_, titre, site, lu, st, al, g, tg, dern, j, etat) in enumerate(T):
                 "ajoute": "2026-0%d-1%d" % (1 + i % 9, i), "source": {"type": "html", "url": f"https://{site}/serie/{id_}"}})
     chap[id_] = {"dernier": dern, "date_dernier": (auj - datetime.timedelta(days=j)).isoformat(),
                  "url_dernier": f"https://{site}/serie/{id_}/chapitre-{dern}", "etat": etat, "echecs": 3 if etat == "a_verifier" else 0, "methode": "html"}
+# VF d'essai : t1 (VF en avance sur lu), t3 (VF rattrapée), t4 (VF en avance), t5 (pas de VF -> badge EN discret)
+VF = {"t1": (120, 2), "t3": (30, 5), "t4": (201, 1)}
+for id_, (n, j) in VF.items():
+    chap[id_].update({"dernier_vf": n, "date_vf": (auj - datetime.timedelta(days=j)).isoformat(),
+                      "url_vf": f"https://fr.exemple.org/{id_}/chapitre-{n}"})
+# Titres de démo : t2 a un lien cassé (recherche Google) ; maj_lu pour le tri « Lu récemment »
+for k, t in enumerate(bib):
+    t["maj_lu"] = (datetime.datetime(2026, 12, 19, 8) - datetime.timedelta(days=k * 2)).isoformat() + "Z" if t["lu"] is not None else None
+bib[1]["url_lecture"] = "https://www.google.com/search?q=Le+Dernier+Mage+scan-manga"
 ecrire = lambda nom, d: open(os.path.join(ICI, "demo", nom), "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=1))
 ecrire("bibliotheque.json", {"version": 1, "titres": bib})
 ecrire("chapitres.json", {"maj": "2026-12-19T06:00:00Z", "titres": chap})

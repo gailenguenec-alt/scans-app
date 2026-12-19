@@ -1,56 +1,84 @@
 // Onglet 1 : Bibliothèque (grille de couvertures).
-import { etat, sauverBibliotheque } from './store.js';
-import { estNouveau, retard, nombre, urlSure, luInconnu } from './logique.js';
+import { etat, sauverBibliotheque, definirLu } from './store.js';
+import { estNouveau, nombre, urlSure, luInconnu, dernierVF, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
+import { noterReprise, depuisVisite } from './suivi.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
 
 let filtre = 'tous', recherche = '';
+let tri = localStorage.getItem('scans.tri') || 'recent';   // « Lu récemment » par défaut
+const TRIS = { recent: 'Lu récemment', ecart: 'Plus gros écart', az: 'A-Z' };
 const STATUTS = { en_cours: 'En cours', pause: 'En pause', fini: 'Terminé' };
 
 export function rendreBiblio(zone) {
-  const liste = etat.biblio.titres.filter(t =>
-    (filtre === 'tous' || t.statut === filtre) && t.titre.toLowerCase().includes(recherche.toLowerCase()));
+  const aReparer = etat.biblio.titres.filter(lienARepare).length;
+  const liste = trier(etat.biblio.titres.filter(t =>
+    (filtre === 'tous' || (filtre === 'liens' ? lienARepare(t) : t.statut === filtre)) && t.titre.toLowerCase().includes(recherche.toLowerCase())),
+    etat.chapitres.titres, tri);
   zone.innerHTML = `
     <div class="outils">
       <input id="rech" type="search" placeholder="Rechercher un titre" value="${esc(recherche)}" aria-label="Rechercher">
       <div class="puces" role="group" aria-label="Filtrer par statut">
         ${['tous', 'en_cours', 'pause', 'fini'].map(s => `<button class="puce" data-f="${s}" aria-pressed="${filtre === s}">${s === 'tous' ? 'Tous' : STATUTS[s]}</button>`).join('')}
+        ${aReparer ? `<button class="puce" data-f="liens" aria-pressed="${filtre === 'liens'}">Liens à réparer (${aReparer})</button>` : ''}
       </div>
+      <label class="tri">Trier : <select id="tri" aria-label="Trier la bibliothèque">${Object.entries(TRIS).map(([k, v]) => `<option value="${k}" ${tri === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     </div>
     ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', etat.biblio.titres.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}`;
   const rech = $('#rech', zone);
   rech.oninput = () => { recherche = rech.value; const pos = rech.selectionStart; rendreBiblio(zone); const n = $('#rech', zone); n.focus(); n.setSelectionRange(pos, pos); };
   zone.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; rendreBiblio(zone); });
+  $('#tri', zone).onchange = e => { tri = e.target.value; localStorage.setItem('scans.tri', tri); rendreBiblio(zone); };
+  zone.querySelectorAll('[data-reprise]').forEach(a => a.addEventListener('click', () => noterReprise(a.dataset.reprise)));
+  zone.querySelectorAll('[data-reparer]').forEach(f => f.onsubmit = e => { e.preventDefault(); reparer(f.dataset.reparer, f.elements.lien.value, zone); });
   zone.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act, b.dataset.id, zone));
 }
 
 function carte(t) {
   const c = etat.chapitres.titres[t.id];
-  const nouveau = estNouveau(t, c), n = retard(t, c);
+  const bd = badge(t, c), nouveauEN = estNouveau(t, c);
   const inconnu = luInconnu(t);   // chapitre lu pas renseigné : jamais « Nouveau »
   const lien = urlSure(t.url_lecture);
   const anglais = c ? urlSure(c.url_dernier) : '';   // lien vers la sortie anglaise
+  const vf = dernierVF(c), lienVF = c ? urlSure(c.url_vf) : '';
+  const neuf = nouveauDepuis(t, c, depuisVisite());
   return `<article class="carte">
     <div class="couv-boite">${couverture(t)}
-      ${nouveau ? `<span class="badge">+${n} EN</span>` : ''}
+      ${bd.type ? `<span class="badge ${bd.type === 'VF' ? 'vf' : 'discret'}">${bd.texte}</span>` : ''}
       <button class="mini" data-act="modifier" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.titre)}">✎</button>
     </div>
-    <h3>${esc(t.titre)}</h3>
+    <h3>${esc(t.titre)}${neuf ? ' <span class="nouv">nouveau</span>' : ''}</h3>
     <p class="jelis">${inconnu ? 'Chapitre lu ?' : 'Où j\'en suis : ch. ' + esc(t.lu)}</p>
-    ${c && c.dernier != null ? `<p class="meta">Sorti en anglais : ch. ${esc(c.dernier)}${anglais ? ` · <a class="lien-en" href="${esc(anglais)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</p>` : ''}
+    ${vf != null ? `<p class="meta vf-ligne">VF : ch. ${esc(c.dernier_vf)}${lienVF ? ` · <a class="lien-en" href="${esc(lienVF)}" target="_blank" rel="noopener noreferrer">Voir la VF</a>` : ''}</p>` : ''}
+    ${nouveauEN ? `<p class="meta">Sorti en anglais : ch. ${esc(c.dernier)}${anglais ? ` · <a class="lien-en" href="${esc(anglais)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</p>` : ''}
+    ${lienARepare(t) ? `<form class="reparer" data-reparer="${esc(t.id)}"><label>Colle ici le lien Scan-Manga<input name="lien" type="url" inputmode="url" placeholder="https://…" required></label><button class="btn primaire">Enregistrer</button></form>` : ''}
     <div class="btns">
-      ${lien ? `<a class="btn primaire" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Reprendre</a>` : `<span class="btn off">Pas de lien</span>`}
+      ${lien ? `<a class="btn primaire" data-reprise="${esc(t.id)}" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${lienARepare(t) ? 'Chercher' : 'Reprendre'}</a>` : `<span class="btn off">Pas de lien</span>`}
       ${inconnu ? '' : `<button class="btn" data-act="plus1" data-id="${esc(t.id)}" aria-label="Un chapitre de plus lu">+1 lu</button>`}
-      ${(nouveau || (inconnu && c && c.dernier != null)) ? `<button class="btn" data-act="ajour" data-id="${esc(t.id)}">À jour</button>` : ''}
+      ${peutAJourVF(t, c) ? `<button class="btn" data-act="ajour" data-id="${esc(t.id)}">À jour VF</button>` : ''}
     </div></article>`;
+}
+
+// Enregistre un lien Scan-Manga collé à la main (http/https seulement).
+async function reparer(id, texte, zone) {
+  const t = etat.biblio.titres.find(x => x.id === id); if (!t) return;
+  const u = urlSure(texte.trim());
+  if (!u) return toast('Lien invalide (il doit commencer par http)', true);
+  t.url_lecture = u; rendreBiblio(zone);
+  try { await sauverBibliotheque('Lien réparé : ' + t.titre); toast('Lien enregistré'); }
+  catch (e) { toast('Pas enregistré : ' + e.message, true); }
 }
 
 async function action(act, id, zone) {
   const t = etat.biblio.titres.find(x => x.id === id); if (!t) return;
   if (act === 'modifier') return ouvrirEdition(t, zone);
-  if (act === 'plus1') t.lu = Math.round((nombre(t.lu) + 1) * 100) / 100;
-  if (act === 'ajour') { const c = etat.chapitres.titres[id]; if (c) t.lu = nombre(c.dernier); }
+  let valeur;
+  if (act === 'plus1') valeur = Math.round((nombre(t.lu) + 1) * 100) / 100;
+  // « À jour VF » : on prend le dernier chapitre FRANÇAIS (jamais l'anglais).
+  if (act === 'ajour') valeur = dernierVF(etat.chapitres.titres[id]);
+  if (valeur == null) return;
+  const enCours = definirLu(t, valeur);   // met lu + maj_lu, puis enregistre
   rendreBiblio(zone);
-  try { await sauverBibliotheque(`Lu : ${t.titre} ${t.lu}`); toast('Enregistré'); }
+  try { await enCours; toast('Enregistré'); }
   // Pas de retour en arrière de t.lu : avec plusieurs appuis rapides ce serait faux.
   // La valeur reste affichée ; si GitHub a refusé, on le dit et le prochain appui réessaie.
   catch (e) { toast('Pas enregistré : ' + e.message, true); }
@@ -79,6 +107,8 @@ function ouvrirEdition(t, zone) {
   $('#f-edit', d).onsubmit = async e => {
     if (e.submitter?.value !== 'ok') return;
     const f = new FormData(e.target), avant = { ...t };
+    const nouveauLu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu'));
+    if (nouveauLu !== t.lu) t.maj_lu = new Date().toISOString();
     t.titre = f.get('titre').trim() || t.titre; t.lu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu')); t.url_lecture = f.get('url').trim(); t.statut = f.get('statut');
     rendreBiblio(zone);
     try { await sauverBibliotheque('Modification : ' + t.titre); toast('Enregistré'); }

@@ -1,7 +1,8 @@
 // Point d'entrée : onglets, chargement, service worker.
 import { etat, charger } from './store.js';
 import { $, squelettes, esc } from './outils.js';
-import { estNouveau } from './logique.js';
+import { compteurPastille } from './logique.js';
+import { initSuivi, verifierRetour, depuisVisite } from './suivi.js';
 import { rendreBiblio } from './vue-biblio.js';
 import { rendreNouveautes } from './vue-nouveautes.js';
 import { rendreWebtoon } from './vue-webtoon.js';
@@ -20,9 +21,10 @@ function afficher() {
   $('#bandeau').innerHTML = etat.demo ? 'Mode démo : données d\'essai. <a href="#/reglages">Ajouter ton jeton</a>' : '';
   $('#bandeau').hidden = !etat.demo;
   // pastille sur « Nouveautés »
-  const n = etat.biblio.titres.filter(t => estNouveau(t, etat.chapitres.titres[t.id])).length;
+  const n = compteurPastille(etat.biblio.titres, etat.chapitres.titres, depuisVisite());
   const p = $('#pastille'); p.textContent = n; p.hidden = !n;
   vue.classList.remove('entre'); void vue.offsetWidth; vue.classList.add('entre'); // relance l'animation
+  verifierRetour();   // question « Tu as lu… ? » si on revient d'une lecture
   if (etat.erreur && nom !== 'reglages') {
     vue.innerHTML = `<div class="vide"><div class="vide-ico">⚠️</div><p>${esc(etat.erreur)}</p><a class="btn primaire" href="#/reglages">Ouvrir les réglages</a></div>`; return;
   }
@@ -35,6 +37,7 @@ async function recharger() {
 }
 
 addEventListener('hashchange', () => { window.scrollTo(0, 0); afficher(); });
+initSuivi(afficher);
 recharger();
 
 // Service worker : permet l'usage hors ligne de la coquille de l'appli.

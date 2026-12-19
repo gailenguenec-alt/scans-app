@@ -23,12 +23,13 @@
    "source": {
     "type": "html",
     "url": "https://exemple-scans.org/serie/t1"
-   }
+   },
+   "maj_lu": "2026-12-19T08:00:00Z"
   },
   {
    "id": "t2",
    "titre": "Le Dernier Mage",
-   "url_lecture": "https://lecture-demo.net/serie/t2/chapitre-45",
+   "url_lecture": "https://www.google.com/search?q=Le+Dernier+Mage+scan-manga",
    "site": "lecture-demo.net",
    "lu": 45,
    "statut": "en_cours",
@@ -46,7 +47,8 @@
    "source": {
     "type": "html",
     "url": "https://lecture-demo.net/serie/t2"
-   }
+   },
+   "maj_lu": "2026-12-17T08:00:00Z"
   },
   {
    "id": "t3",
@@ -69,7 +71,8 @@
    "source": {
     "type": "html",
     "url": "https://exemple-scans.org/serie/t3"
-   }
+   },
+   "maj_lu": "2026-12-15T08:00:00Z"
   },
   {
    "id": "t4",
@@ -92,7 +95,8 @@
    "source": {
     "type": "html",
     "url": "https://manga-demo.com/serie/t4"
-   }
+   },
+   "maj_lu": "2026-12-13T08:00:00Z"
   },
   {
    "id": "t5",
@@ -115,7 +119,8 @@
    "source": {
     "type": "html",
     "url": "https://lecture-demo.net/serie/t5"
-   }
+   },
+   "maj_lu": "2026-12-11T08:00:00Z"
   },
   {
    "id": "t6",
@@ -137,7 +142,8 @@
    "source": {
     "type": "html",
     "url": "https://manga-demo.com/serie/t6"
-   }
+   },
+   "maj_lu": "2026-12-09T08:00:00Z"
   },
   {
    "id": "t7",
@@ -160,7 +166,8 @@
    "source": {
     "type": "html",
     "url": "https://exemple-scans.org/serie/t7"
-   }
+   },
+   "maj_lu": "2026-12-07T08:00:00Z"
   },
   {
    "id": "t8",
@@ -184,7 +191,8 @@
    "source": {
     "type": "html",
     "url": "https://lecture-demo.net/serie/t8"
-   }
+   },
+   "maj_lu": null
   }
  ]
 }
