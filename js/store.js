@@ -92,13 +92,31 @@ async function ecrireBiblio(message) {
 
 export function reinitialiserDemo() { localStorage.removeItem(CLE_DEMO); }
 
+// « Lien d'avant » : photo de ce qu'il faut pouvoir remettre (chapitre, lien, date).
+export function photoLu(t) { return { lu: t.lu ?? null, url_lecture: t.url_lecture ?? '', maj_lu: t.maj_lu ?? null }; }
+// À appeler APRÈS un changement, avec la photo prise AVANT : garde « precedent » seulement si lu ou lien ont vraiment changé.
+export function noterPrecedent(t, avant) {
+  if (avant.lu !== (t.lu ?? null) || avant.url_lecture !== (t.url_lecture ?? '')) t.precedent = avant;
+}
+// Échange courant <-> précédent (re-toucher refait le changement). Renvoie false s'il n'y a rien à échanger.
+export function revenirAvant(t) {
+  const p = t.precedent; if (!p) return false;
+  const courant = photoLu(t);
+  t.lu = p.lu; t.url_lecture = p.url_lecture; t.maj_lu = new Date().toISOString();
+  t.precedent = courant;
+  return true;
+}
+
 // Change le chapitre lu d'un titre, note la date du changement (maj_lu) et enregistre.
 // Utilisé par les boutons de la bibliothèque et par la question « Tu as lu… ? ».
-export function definirLu(titre, valeur, message) {
+// « avant » : photo déjà prise par l'appelant (si le lien a été changé avant l'appel).
+export function definirLu(titre, valeur, message, avant) {
+  avant = avant || photoLu(titre);
   titre.lu = valeur;
   // Le lien « Lire » suit le chapitre lu (si on connaît son adresse Scan-Manga ; sinon on garde l'actuelle).
   const lien = lienChapitre(titre, valeur);
   if (lien) titre.url_lecture = lien;
   titre.maj_lu = new Date().toISOString();
+  noterPrecedent(titre, avant);
   return sauverBibliotheque(message || `Lu : ${titre.titre} ${valeur}`);
 }

@@ -83,3 +83,17 @@ assert.deepEqual(badge(dp, chp), { type: 'VF', n: 34, texte: '+34 VF' });
 assert(peutAJourVF(dp, undefined) && valeurAJourVF(chp, dp) === 100);
 assert.equal(listeNouvellesVF([dp], {}).length, 1);
 console.log('Lien du chapitre + VF site : OK');
+// --- Bouton « Lien d'avant » ---
+{
+  const { definirLu, photoLu, noterPrecedent, revenirAvant } = await import('../js/store.js');
+  const t = { id: 'r', titre: 'R', lu: 10, url_lecture: 'https://a/10', maj_lu: '2026-01-01T00:00:00Z' };
+  definirLu(t, 11);
+  assert.deepEqual(t.precedent, { lu: 10, url_lecture: 'https://a/10', maj_lu: '2026-01-01T00:00:00Z' }, 'precedent écrit par definirLu');
+  const p1 = t.precedent;
+  const a = photoLu(t); noterPrecedent(t, a);                       // rien n'a changé
+  assert.equal(t.precedent, p1, 'pas d\'écrasement si identique');
+  assert(revenirAvant(t)); assert.equal(t.lu, 10); assert.equal(t.url_lecture, 'https://a/10'); assert.equal(t.precedent.lu, 11);
+  assert(revenirAvant(t)); assert.equal(t.lu, 11);                  // aller-retour
+  assert(!revenirAvant({ lu: 1 }));
+  console.log('Lien d\'avant : OK');
+}

@@ -1,5 +1,5 @@
 // Onglet 1 : Bibliothèque (grille de couvertures).
-import { etat, sauverBibliotheque, definirLu } from './store.js';
+import { etat, sauverBibliotheque, definirLu, photoLu, noterPrecedent, revenirAvant } from './store.js';
 import { nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
 import { noterReprise, depuisVisite } from './suivi.js';
 import { traiterLien } from './partage.js';
@@ -53,6 +53,9 @@ function lienLire(t) {
   return base;
 }
 
+// Un « lien d'avant » existe et diffère de l'état actuel.
+const peutRevenir = t => !!t.precedent && (t.precedent.lu !== (t.lu ?? null) || t.precedent.url_lecture !== (t.url_lecture ?? ''));
+
 function carte(t) {
   const c = etat.chapitres.titres[t.id];
   const bd = badge(t, c);
@@ -72,6 +75,7 @@ function carte(t) {
     <div class="btns">
       ${lien ? `<a class="btn primaire" data-reprise="${esc(t.id)}" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${lienARepare(t) ? 'Chercher' : 'Lire'}</a>` : `<span class="btn off">Pas de lien</span>`}
       ${inconnu ? '' : `<button class="btn" data-act="plus1" data-id="${esc(t.id)}" aria-label="Un chapitre de plus lu">+1 lu</button>`}
+      ${peutRevenir(t) ? `<button class="btn" data-act="retour" data-id="${esc(t.id)}" title="Revenir au ch. ${esc(t.precedent.lu ?? '?')}">↩ Lien d'avant</button>` : ''}
       ${peutAJourVF(t, c) ? `<button class="btn" data-act="ajour" data-id="${esc(t.id)}">À jour VF</button>` : ''}
     </div></article>`;
 }
@@ -81,7 +85,7 @@ async function reparer(id, texte, zone) {
   const t = etat.biblio.titres.find(x => x.id === id); if (!t) return;
   const u = urlSure(texte.trim());
   if (!u) return toast('Lien invalide (il doit commencer par http)', true);
-  t.url_lecture = u; rendreBiblio(zone);
+  const avant = photoLu(t); t.url_lecture = u; noterPrecedent(t, avant); rendreBiblio(zone);
   try { await sauverBibliotheque('Lien réparé : ' + t.titre); toast('Lien enregistré'); }
   catch (e) { toast('Pas enregistré : ' + e.message, true); }
 }
@@ -89,6 +93,14 @@ async function reparer(id, texte, zone) {
 async function action(act, id, zone) {
   const t = etat.biblio.titres.find(x => x.id === id); if (!t) return;
   if (act === 'modifier') return ouvrirEdition(t, zone);
+  if (act === 'retour') {
+    if (!peutRevenir(t)) return;
+    revenirAvant(t);   // échange courant <-> précédent
+    rendreBiblio(zone);
+    try { await sauverBibliotheque(`Retour au ch. ${t.lu ?? '?'} : ${t.titre}`); toast(`Revenu au ch. ${t.lu ?? '?'}`); }
+    catch (e) { toast('Pas enregistré : ' + e.message, true); }
+    return;
+  }
   let valeur;
   if (act === 'plus1') valeur = Math.round((nombre(t.lu) + 1) * 100) / 100;
   // « À jour VF » : on prend le dernier chapitre FRANÇAIS (jamais l'anglais).
@@ -124,13 +136,14 @@ function ouvrirEdition(t, zone) {
   };
   $('#f-edit', d).onsubmit = async e => {
     if (e.submitter?.value !== 'ok') return;
-    const f = new FormData(e.target), avant = { ...t };
+    const f = new FormData(e.target), avant = { ...t }, photo = photoLu(t);
     const nouveauLu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu'));
     if (nouveauLu !== t.lu) t.maj_lu = new Date().toISOString();
     const urlSaisie = f.get('url').trim();
     t.titre = f.get('titre').trim() || t.titre; t.lu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu')); t.url_lecture = urlSaisie; t.statut = f.get('statut');
     // Chapitre changé et lien laissé tel quel : le lien suit le nouveau chapitre (si on le connaît).
     if (nouveauLu !== avant.lu && nouveauLu != null && urlSaisie === avant.url_lecture) t.url_lecture = lienChapitre(t, nouveauLu) || urlSaisie;
+    noterPrecedent(t, photo);
     rendreBiblio(zone);
     try { await sauverBibliotheque('Modification : ' + t.titre); toast('Enregistré'); }
     catch (er) { Object.assign(t, avant); rendreBiblio(zone); toast(er.message, true); }

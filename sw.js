@@ -1,6 +1,6 @@
 // Service worker : met la coquille de l'appli en cache pour l'usage hors ligne.
 // Les appels à GitHub / AniList ne passent jamais par le cache (autre domaine).
-const VERSION = 'scans-v10';
+const VERSION = 'scans-v11';
 const COQUILLE = ['./', 'index.html', 'css/style.css', 'manifest.json', 'icons/icone-192.png', 'icons/icone-512.png',
   'js/main.js', 'js/store.js', 'js/github.js', 'js/anilist.js', 'js/logique.js', 'js/suivi.js', 'js/lien.js', 'js/partage.js', 'js/outils.js',
   'js/vue-biblio.js', 'js/vue-nouveautes.js', 'js/vue-webtoon.js', 'js/vue-propositions.js', 'js/vue-ajouter.js', 'js/vue-reglages.js',

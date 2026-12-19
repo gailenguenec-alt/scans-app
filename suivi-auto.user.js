@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mes scans : suivi automatique
 // @namespace    https://gailenguenec-alt.github.io/scans-app/
-// @version      1.4.0
+// @version      1.5.0
 // @description  Note tout seul le chapitre que tu lis (titre + numéro + adresse seulement) dans ta bibliothèque « Mes scans ».
 // @match        *://scan-manga.com/*
 // @match        *://www.scan-manga.com/*
@@ -228,6 +228,8 @@
       const suivre = lu == null || s.chapitre > lu || (vf != null && lu > vf) ||
         (s.chapitre !== lu && s.chapitre >= lu - 3) || (s.chapitre === lu && t.url_lecture !== s.lien);
       if (suivre) {
+        // « Lien d'avant » : on garde ce qu'il y avait avant, seulement si lu ou lien changent vraiment.
+        if (lu !== s.chapitre || (t.url_lecture || '') !== s.lien) t.precedent = { lu: t.lu == null ? null : t.lu, url_lecture: t.url_lecture || '', maj_lu: t.maj_lu || null };
         t.lu = s.chapitre; t.url_lecture = s.lien; t.maj_lu = maintenant; change = true;
         return { modifie: true, message: 'Suivi auto : ' + t.titre + ' ch. ' + s.chapitre };
       }
@@ -251,7 +253,7 @@
   // PARTIE 2 : DANS LA PAGE (stockage, réseau, toast, surveillance)
   // =====================================================================
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const DELAI_LECTURE = 8000;   // 8 s sur la page avant d'enregistrer
   const FICHIER = 'bibliotheque.json';
   const GM_OK = typeof GM !== 'undefined' && GM;

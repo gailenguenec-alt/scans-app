@@ -99,3 +99,13 @@ rs = S.appliquer(bs, ss2, '2026-12-22T00:00:00Z');
 assert(rs.modifie && t0.lu === 75 && t0.url_lecture.includes('Chapitre-75') && t0.date_vf_site === '2026-12-21T00:00:00Z', 'lu monte, date VF inchangée');
 console.log('Scan-Manga : table + VF du site OK');
 console.log('TOUT EST BON');
+// --- « Lien d'avant » écrit par appliquer ---
+{
+  const bb = { titres: [{ id: 'daywalker', titre: 'Daywalker', url_lecture: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-20-FR_1.html', lu: 20, maj_lu: 'avant' }] };
+  const ss = S.detecter({ url: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-25-FR_9.html' });
+  S.appliquer(bb, ss, 'maintenant');
+  assert.deepEqual(bb.titres[0].precedent, { lu: 20, url_lecture: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-20-FR_1.html', maj_lu: 'avant' });
+  const p = bb.titres[0].precedent; S.appliquer(bb, ss, 'plus tard');
+  assert.equal(bb.titres[0].precedent, p, 'pas d\'écrasement si rien ne change');
+  console.log('precedent userscript : OK');
+}

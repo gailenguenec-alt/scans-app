@@ -1,7 +1,7 @@
 // Mise à jour presque sans rien taper : on reçoit un lien (menu « Partager » d'Android
 // ou bouton « Coller le lien »), on le lit comme du texte (lien.js) et on met la bibliothèque à jour.
 // Aucune requête vers le site de lecture : seul AniList est appelé, pour la couverture d'une nouvelle série.
-import { etat, definirLu, sauverBibliotheque } from './store.js';
+import { etat, definirLu, sauverBibliotheque, photoLu, noterPrecedent } from './store.js';
 import { analyserLien, premiereUrl, trouverTitre } from './lien.js';
 import { nombre, luInconnu, nouvelId, urlSure, lienARepare } from './logique.js';
 import { chercherAniList } from './anilist.js';
@@ -21,8 +21,9 @@ const champNumero = (id = 'p-num') => `<div class="suivi-champ"><input id="${id}
 
 // Enregistre : chapitre lu + lien de lecture, puis message.
 async function noter(t, chapitre, lien, lienEstFiche) {
+  const avant = photoLu(t);   // pour le bouton « Lien d'avant »
   if (lien && (!lienEstFiche || !t.url_lecture || lienARepare(t))) t.url_lecture = lien;
-  const envoi = chapitre != null ? definirLu(t, chapitre) : sauverBibliotheque('Lien : ' + t.titre);
+  const envoi = chapitre != null ? definirLu(t, chapitre, undefined, avant) : (noterPrecedent(t, avant), sauverBibliotheque('Lien : ' + t.titre));
   rafraichir();
   try { await envoi; toast(chapitre != null ? `Ch. ${chapitre} de ${t.titre} enregistré` : 'Lien enregistré'); }
   catch (e) { toast('Pas enregistré : ' + e.message, true); }
