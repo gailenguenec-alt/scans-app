@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mes scans : suivi automatique
 // @namespace    https://gailenguenec-alt.github.io/scans-app/
-// @version      1.3.0
+// @version      1.4.0
 // @description  Note tout seul le chapitre que tu lis (titre + numéro + adresse seulement) dans ta bibliothèque « Mes scans ».
 // @match        *://scan-manga.com/*
 // @match        *://www.scan-manga.com/*
@@ -221,7 +221,13 @@
       // Table des chapitres Scan-Manga : écrite si elle (ou la dernière VF) a changé, même si le chapitre n'est pas nouveau.
       let change = noterSm(t, s, maintenant);
       const lu = t.lu == null ? null : Number(t.lu);
-      if (lu == null || s.chapitre > lu) {   // jamais de retour en arrière sur lu
+      const vf = t.dernier_vf_site == null ? null : Number(t.dernier_vf_site);
+      // Le chapitre ouvert = là où il en est. On suit aussi un petit retour en arrière (≤ 3 chapitres,
+      // ex. un « +1 » de trop) ou un « lu » impossible (au-delà de la dernière VF) ; un gros retour
+      // en arrière (relecture du début) ne change rien.
+      const suivre = lu == null || s.chapitre > lu || (vf != null && lu > vf) ||
+        (s.chapitre !== lu && s.chapitre >= lu - 3) || (s.chapitre === lu && t.url_lecture !== s.lien);
+      if (suivre) {
         t.lu = s.chapitre; t.url_lecture = s.lien; t.maj_lu = maintenant; change = true;
         return { modifie: true, message: 'Suivi auto : ' + t.titre + ' ch. ' + s.chapitre };
       }
@@ -245,7 +251,7 @@
   // PARTIE 2 : DANS LA PAGE (stockage, réseau, toast, surveillance)
   // =====================================================================
 
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
   const DELAI_LECTURE = 8000;   // 8 s sur la page avant d'enregistrer
   const FICHIER = 'bibliotheque.json';
   const GM_OK = typeof GM !== 'undefined' && GM;

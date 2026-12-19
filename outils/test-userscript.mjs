@@ -62,7 +62,12 @@ let r = S.appliquer(b, s, '2026-12-19T10:00:00Z');
 assert(r.modifie && b.titres[0].lu === 25 && b.titres[0].maj_lu); console.log('maj :', r.message);
 assert(!S.appliquer(b, s, 'x').modifie, 'même chapitre : rien');
 s = S.detecter({ url: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-24-FR_8.html' });
-assert(!S.appliquer(b, s, 'x').modifie, 'chapitre plus ancien : rien');
+r = S.appliquer(b, s, 'x');
+assert(r.modifie && b.titres[0].lu === 24, 'petit retour en arrière (+1 de trop) : on suit');
+s = S.detecter({ url: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-2-FR_7.html' });
+assert(!S.appliquer(b, s, 'x').modifie && b.titres[0].lu === 24, 'relecture du début : rien');
+s = S.detecter({ url: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-25-FR_9.html' });
+S.appliquer(b, s, 'x');   // on revient au 25 pour la suite du test
 s = S.detecter({ url: 'https://x.org/y', titreOnglet: 'Accueil' });   // aucun chapitre -> null
 assert.equal(s, null);
 s = S.detecter({ url: 'https://phenixscans.fr/manga/ending-maker/chapitre-12', titreOnglet: 'Ending Maker Chapter 12' });
