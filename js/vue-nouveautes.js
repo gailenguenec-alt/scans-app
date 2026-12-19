@@ -1,0 +1,26 @@
+// Onglet 2 : Nouveautés + « À vérifier à la main ».
+import { etat } from './store.js';
+import { listeNouveautes, retard, urlSure } from './logique.js';
+import { esc, couverture, vide } from './outils.js';
+
+export function rendreNouveautes(zone) {
+  const chaps = etat.chapitres.titres, titres = etat.biblio.titres;
+  const nouveaux = listeNouveautes(titres, chaps);
+  const averifier = titres.filter(t => chaps[t.id]?.etat === 'a_verifier');
+  zone.innerHTML = `
+    <h2 class="titre-section">Nouveaux chapitres</h2>
+    ${etat.chapitres.maj ? `<p class="meta">Dernière vérification : ${esc(new Date(etat.chapitres.maj).toLocaleString('fr-FR'))}</p>` : ''}
+    ${nouveaux.length ? `<ul class="liste">${nouveaux.map(t => {
+      const c = chaps[t.id], lien = urlSure(c.url_dernier) || urlSure(t.url_lecture);
+      return `<li class="ligne"><div class="mini-couv">${couverture(t)}</div>
+        <div class="ligne-txt"><b>${esc(t.titre)}</b><span>Chapitre ${esc(c.dernier)} · ${retard(t, c)} à lire · ${esc(c.date_dernier || '')}</span></div>
+        ${lien ? `<a class="btn primaire" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Lire</a>` : ''}</li>`; }).join('')}</ul>`
+      : vide('🎉', 'Tu es à jour, rien de nouveau.')}
+    <h2 class="titre-section">À vérifier à la main</h2>
+    ${averifier.length ? `<ul class="liste">${averifier.map(t => {
+      const lien = urlSure(t.source?.url) || urlSure(t.url_lecture);
+      return `<li class="ligne"><div class="mini-couv">${couverture(t)}</div>
+        <div class="ligne-txt"><b>${esc(t.titre)}</b><span>Le robot n'arrive pas à lire ce site (${esc(chaps[t.id].echecs)} échecs)</span></div>
+        ${lien ? `<a class="btn" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}</li>`; }).join('')}</ul>`
+      : '<p class="meta">Rien à vérifier.</p>'}`;
+}

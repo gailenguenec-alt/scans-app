@@ -1,0 +1,190 @@
+{
+ "version": 1,
+ "titres": [
+  {
+   "id": "t1",
+   "titre": "Tour des Ombres",
+   "url_lecture": "https://exemple-scans.org/serie/t1/chapitre-118",
+   "site": "exemple-scans.org",
+   "lu": 118,
+   "statut": "en_cours",
+   "anilist_id": 101,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiZjQyNDIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0YzNiMGYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5Ub3VyPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMjM4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIzMCIgZmlsbD0iI2ZmZiI+ZGVzPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMjc2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIzMCIgZmlsbD0iI2ZmZiI+T21icmVzPC90ZXh0Pjwvc3ZnPg==",
+   "genres": [
+    "Action",
+    "Fantasy"
+   ],
+   "tags": [
+    "Donjons",
+    "Magie"
+   ],
+   "ajoute": "2026-01-10",
+   "source": {
+    "type": "html",
+    "url": "https://exemple-scans.org/serie/t1"
+   }
+  },
+  {
+   "id": "t2",
+   "titre": "Le Dernier Mage",
+   "url_lecture": "https://lecture-demo.net/serie/t2/chapitre-45",
+   "site": "lecture-demo.net",
+   "lu": 45,
+   "statut": "en_cours",
+   "anilist_id": 102,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiZmEwNDIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyZjRjMGYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5MZTwvdGV4dD48dGV4dCB4PSIxNTAiIHk9IjIzOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iMzAiIGZpbGw9IiNmZmYiPkRlcm5pZXI8L3RleHQ+PHRleHQgeD0iMTUwIiB5PSIyNzYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5NYWdlPC90ZXh0Pjwvc3ZnPg==",
+   "genres": [
+    "Fantasy",
+    "Aventure"
+   ],
+   "tags": [
+    "Réincarnation"
+   ],
+   "ajoute": "2026-02-11",
+   "source": {
+    "type": "html",
+    "url": "https://lecture-demo.net/serie/t2"
+   }
+  },
+  {
+   "id": "t3",
+   "titre": "Cœur de Verre",
+   "url_lecture": "https://exemple-scans.org/serie/t3/chapitre-30",
+   "site": "exemple-scans.org",
+   "lu": 30,
+   "statut": "en_cours",
+   "anilist_id": 103,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4MWJmNDIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwZjRjMWMiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5DxZN1cjwvdGV4dD48dGV4dCB4PSIxNTAiIHk9IjIzOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iMzAiIGZpbGw9IiNmZmYiPmRlPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMjc2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIzMCIgZmlsbD0iI2ZmZiI+VmVycmU8L3RleHQ+PC9zdmc+",
+   "genres": [
+    "Romance",
+    "Drame"
+   ],
+   "tags": [
+    "Lycée"
+   ],
+   "ajoute": "2026-03-12",
+   "source": {
+    "type": "html",
+    "url": "https://exemple-scans.org/serie/t3"
+   }
+  },
+  {
+   "id": "t4",
+   "titre": "Chasseur de Nuit",
+   "url_lecture": "https://manga-demo.com/serie/t4/chapitre-200",
+   "site": "manga-demo.com",
+   "lu": 200,
+   "statut": "en_cours",
+   "anilist_id": 104,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0MmJmNjIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwZjRjNGEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5DaGFzc2V1cjwvdGV4dD48dGV4dCB4PSIxNTAiIHk9IjIzOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iMzAiIGZpbGw9IiNmZmYiPmRlPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMjc2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIzMCIgZmlsbD0iI2ZmZiI+TnVpdDwvdGV4dD48L3N2Zz4=",
+   "genres": [
+    "Action",
+    "Surnaturel"
+   ],
+   "tags": [
+    "Chasseurs"
+   ],
+   "ajoute": "2026-04-13",
+   "source": {
+    "type": "html",
+    "url": "https://manga-demo.com/serie/t4"
+   }
+  },
+  {
+   "id": "t5",
+   "titre": "Cuisine du Roi",
+   "url_lecture": "https://lecture-demo.net/serie/t5/chapitre-12",
+   "site": "lecture-demo.net",
+   "lu": 12,
+   "statut": "pause",
+   "anilist_id": 105,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0MmJmYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwZjIwNGMiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5DdWlzaW5lPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMjM4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIzMCIgZmlsbD0iI2ZmZiI+ZHU8L3RleHQ+PHRleHQgeD0iMTUwIiB5PSIyNzYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5Sb2k8L3RleHQ+PC9zdmc+",
+   "genres": [
+    "Comédie",
+    "Slice of life"
+   ],
+   "tags": [
+    "Cuisine"
+   ],
+   "ajoute": "2026-05-14",
+   "source": {
+    "type": "html",
+    "url": "https://lecture-demo.net/serie/t5"
+   }
+  },
+  {
+   "id": "t6",
+   "titre": "Étoile Filante",
+   "url_lecture": "https://manga-demo.com/serie/t6/chapitre-88",
+   "site": "manga-demo.com",
+   "lu": 88,
+   "statut": "en_cours",
+   "anilist_id": 106,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM0MjYyYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYzBmNGMiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj7DiXRvaWxlPC90ZXh0Pjx0ZXh0IHg9IjE1MCIgeT0iMjM4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIzMCIgZmlsbD0iI2ZmZiI+RmlsYW50ZTwvdGV4dD48L3N2Zz4=",
+   "genres": [
+    "Science-fiction"
+   ],
+   "tags": [
+    "Espace"
+   ],
+   "ajoute": "2026-06-15",
+   "source": {
+    "type": "html",
+    "url": "https://manga-demo.com/serie/t6"
+   }
+  },
+  {
+   "id": "t7",
+   "titre": "Pacte des Lames",
+   "url_lecture": "https://exemple-scans.org/serie/t7/chapitre-150",
+   "site": "exemple-scans.org",
+   "lu": 150,
+   "statut": "fini",
+   "anilist_id": 107,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4MTQyYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0YzBmM2YiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5QYWN0ZTwvdGV4dD48dGV4dCB4PSIxNTAiIHk9IjIzOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iMzAiIGZpbGw9IiNmZmYiPmRlczwvdGV4dD48dGV4dCB4PSIxNTAiIHk9IjI3NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iMzAiIGZpbGw9IiNmZmYiPkxhbWVzPC90ZXh0Pjwvc3ZnPg==",
+   "genres": [
+    "Action",
+    "Historique"
+   ],
+   "tags": [
+    "Samouraï"
+   ],
+   "ajoute": "2026-07-16",
+   "source": {
+    "type": "html",
+    "url": "https://exemple-scans.org/serie/t7"
+   }
+  },
+  {
+   "id": "t8",
+   "titre": "Académie Zéro",
+   "url_lecture": "https://lecture-demo.net/serie/t8/chapitre-1",
+   "site": "lecture-demo.net",
+   "lu": null,
+   "statut": "en_cours",
+   "anilist_id": 108,
+   "mangadex_id": null,
+   "couverture": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiZjQyYTAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM0YzBmMTEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQ1MCIgZmlsbD0idXJsKCNnKSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjcwIiByPSI2MCIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjEyIi8+PHRleHQgeD0iMTUwIiB5PSIyMDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5BY2Fkw6ltaWU8L3RleHQ+PHRleHQgeD0iMTUwIiB5PSIyMzgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjMwIiBmaWxsPSIjZmZmIj5aw6lybzwvdGV4dD48L3N2Zz4=",
+   "genres": [
+    "Fantasy",
+    "École"
+   ],
+   "tags": [
+    "Magie",
+    "Académie"
+   ],
+   "ajoute": "2026-08-17",
+   "source": {
+    "type": "html",
+    "url": "https://lecture-demo.net/serie/t8"
+   }
+  }
+ ]
+}

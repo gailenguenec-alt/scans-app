@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://api.github.com https://graphql.anilist.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0f0d1a">
+<meta name="referrer" content="no-referrer">
+<title>Mes scans</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="haut">
+  <h1>Mes scans</h1>
+  <a class="reglage" href="#/reglages" aria-label="Réglages">⚙</a>
+</header>
+<div id="bandeau" hidden></div>
+<main id="vue" tabindex="-1"></main>
+<nav id="onglets" aria-label="Onglets">
+  <a data-v="biblio" href="#/biblio"><i>📚</i><span>Biblio</span></a>
+  <a data-v="nouveautes" href="#/nouveautes"><i>🔔</i><span>Nouveautés</span><b id="pastille" hidden></b></a>
+  <a data-v="webtoon" href="#/webtoon"><i>🎨</i><span>Webtoon</span></a>
+  <a data-v="propositions" href="#/propositions"><i>✨</i><span>Idées</span></a>
+  <a data-v="ajouter" href="#/ajouter"><i>＋</i><span>Ajouter</span></a>
+</nav>
+<dialog id="dialogue"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Cette application a besoin de JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

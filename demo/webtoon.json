@@ -1,0 +1,32 @@
+{
+ "series": [
+  {
+   "id": "error",
+   "titre": "ERROR : My Girl in My Head",
+   "chapitres": [
+    {
+     "n": 1,
+     "dossier": "ch01",
+     "images": [
+      "ERROR_ch01_001.jpg",
+      "ERROR_ch01_002.jpg",
+      "ERROR_ch01_003.jpg",
+      "ERROR_ch01_004.jpg",
+      "ERROR_ch01_005.jpg",
+      "ERROR_ch01_006.jpg"
+     ]
+    },
+    {
+     "n": 2,
+     "dossier": "ch02",
+     "images": [
+      "ERROR_ch02_001.jpg",
+      "ERROR_ch02_002.jpg",
+      "ERROR_ch02_003.jpg",
+      "ERROR_ch02_004.jpg"
+     ]
+    }
+   ]
+  }
+ ]
+}

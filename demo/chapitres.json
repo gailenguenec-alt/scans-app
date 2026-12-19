@@ -1,0 +1,69 @@
+{
+ "maj": "2026-12-19T06:00:00Z",
+ "titres": {
+  "t1": {
+   "dernier": 121,
+   "date_dernier": "2026-12-18",
+   "url_dernier": "https://exemple-scans.org/serie/t1/chapitre-121",
+   "etat": "ok",
+   "echecs": 0,
+   "methode": "html"
+  },
+  "t2": {
+   "dernier": 45,
+   "date_dernier": "2026-12-13",
+   "url_dernier": "https://lecture-demo.net/serie/t2/chapitre-45",
+   "etat": "ok",
+   "echecs": 0,
+   "methode": "html"
+  },
+  "t3": {
+   "dernier": 32.5,
+   "date_dernier": "2026-12-17",
+   "url_dernier": "https://exemple-scans.org/serie/t3/chapitre-32.5",
+   "etat": "ok",
+   "echecs": 0,
+   "methode": "html"
+  },
+  "t4": {
+   "dernier": 203,
+   "date_dernier": "2026-12-19",
+   "url_dernier": "https://manga-demo.com/serie/t4/chapitre-203",
+   "etat": "ok",
+   "echecs": 0,
+   "methode": "html"
+  },
+  "t5": {
+   "dernier": 15,
+   "date_dernier": "2026-11-29",
+   "url_dernier": "https://lecture-demo.net/serie/t5/chapitre-15",
+   "etat": "ok",
+   "echecs": 0,
+   "methode": "html"
+  },
+  "t6": {
+   "dernier": 88,
+   "date_dernier": "2026-12-07",
+   "url_dernier": "https://manga-demo.com/serie/t6/chapitre-88",
+   "etat": "a_verifier",
+   "echecs": 3,
+   "methode": "html"
+  },
+  "t7": {
+   "dernier": 150,
+   "date_dernier": "2026-09-20",
+   "url_dernier": "https://exemple-scans.org/serie/t7/chapitre-150",
+   "etat": "ok",
+   "echecs": 0,
+   "methode": "html"
+  },
+  "t8": {
+   "dernier": 10,
+   "date_dernier": "2026-12-16",
+   "url_dernier": "https://lecture-demo.net/serie/t8/chapitre-10",
+   "etat": "a_verifier",
+   "echecs": 3,
+   "methode": "html"
+  }
+ }
+}

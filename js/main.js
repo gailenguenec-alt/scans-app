@@ -1,0 +1,41 @@
+// Point d'entrée : onglets, chargement, service worker.
+import { etat, charger } from './store.js';
+import { $, squelettes, esc } from './outils.js';
+import { estNouveau } from './logique.js';
+import { rendreBiblio } from './vue-biblio.js';
+import { rendreNouveautes } from './vue-nouveautes.js';
+import { rendreWebtoon } from './vue-webtoon.js';
+import { rendreProps } from './vue-propositions.js';
+import { rendreAjouter } from './vue-ajouter.js';
+import { rendreReglages } from './vue-reglages.js';
+
+const VUES = { biblio: rendreBiblio, nouveautes: rendreNouveautes, webtoon: rendreWebtoon, propositions: rendreProps, ajouter: rendreAjouter, reglages: null };
+const vue = $('#vue');
+
+function onglet() { const m = location.hash.match(/^#\/(\w+)/); return m && m[1] in VUES ? m[1] : 'biblio'; }
+
+function afficher() {
+  const nom = onglet();
+  document.querySelectorAll('#onglets a').forEach(a => a.setAttribute('aria-current', a.dataset.v === nom ? 'page' : 'false'));
+  $('#bandeau').innerHTML = etat.demo ? 'Mode démo : données d\'essai. <a href="#/reglages">Ajouter ton jeton</a>' : '';
+  $('#bandeau').hidden = !etat.demo;
+  // pastille sur « Nouveautés »
+  const n = etat.biblio.titres.filter(t => estNouveau(t, etat.chapitres.titres[t.id])).length;
+  const p = $('#pastille'); p.textContent = n; p.hidden = !n;
+  vue.classList.remove('entre'); void vue.offsetWidth; vue.classList.add('entre'); // relance l'animation
+  if (etat.erreur && nom !== 'reglages') {
+    vue.innerHTML = `<div class="vide"><div class="vide-ico">⚠️</div><p>${esc(etat.erreur)}</p><a class="btn primaire" href="#/reglages">Ouvrir les réglages</a></div>`; return;
+  }
+  if (nom === 'reglages') rendreReglages(vue, recharger); else VUES[nom](vue);
+}
+
+async function recharger() {
+  vue.innerHTML = squelettes();
+  await charger(); afficher();
+}
+
+addEventListener('hashchange', () => { window.scrollTo(0, 0); afficher(); });
+recharger();
+
+// Service worker : permet l'usage hors ligne de la coquille de l'appli.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
