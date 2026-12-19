@@ -16,7 +16,17 @@ export function rendreReglages(zone, apres) {
     <button class="btn" type="button" id="test">Tester la connexion</button>
     <button class="btn danger" type="button" id="oubli">Effacer le jeton</button>
     ${etat.demo ? '<button class="btn" type="button" id="razdemo">Remettre la démo à zéro</button>' : ''}</div>
-    <p id="resultat-test" class="meta" role="status"></p></form>`;
+    <p id="resultat-test" class="meta" role="status"></p></form>
+    <h2 class="titre-section">Suivi automatique (iPhone, Safari)</h2>
+    <p class="meta">Le chapitre que tu lis se note tout seul dans ta bibliothèque (après 20 secondes sur la page). Seuls le titre, le numéro et l'adresse sont lus.</p>
+    <ol class="meta">
+      <li>Installe « Userscripts » depuis l'App Store.</li>
+      <li>Réglages de l'iPhone &gt; Safari &gt; Extensions &gt; Userscripts : active-la et choisis « Autoriser sur tous les sites web ».</li>
+      <li>Ouvre ce lien dans Safari : <a href="suivi-auto.user.js">https://gailenguenec-alt.github.io/scans-app/suivi-auto.user.js</a></li>
+      <li>Touche l'icône Userscripts (aA ou puzzle) &gt; Installer.</li>
+      <li>Ouvre un chapitre et colle ton jeton quand il est demandé (une seule fois).</li>
+    </ol>
+    <p class="meta">Pour effacer le jeton du script : ajoute <b>#scans-effacer-jeton</b> à la fin de l'adresse d'une page du site.</p>`;
   const f = $('#f-reg', zone);
   const lire = () => ({ jeton: f.jeton.value.trim(), proprio: f.proprio.value.trim(), depot: f.depot.value.trim() || 'scans-data' });
   f.onsubmit = e => { e.preventDefault(); ecrireReglages(lire()); toast('Réglages enregistrés'); apres(); };
