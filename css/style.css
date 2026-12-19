@@ -90,7 +90,6 @@ dialog[open]{animation:entre .22s ease-out}
 
 /* VF d'abord, suivi au retour, tri, liens à réparer */
 .badge.vf{background:linear-gradient(90deg,#1faa59,#4cd68a)}
-.badge.discret{background:#000a;font-weight:600}
 .nouv{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
 .vf-ligne,.vf-txt{color:#6ee7a0}
 .tri{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}

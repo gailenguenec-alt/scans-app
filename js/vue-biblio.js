@@ -1,6 +1,6 @@
 // Onglet 1 : Bibliothèque (grille de couvertures).
 import { etat, sauverBibliotheque, definirLu } from './store.js';
-import { estNouveau, nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
+import { nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
 import { noterReprise, depuisVisite } from './suivi.js';
 import { traiterLien } from './partage.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
@@ -44,21 +44,19 @@ export function rendreBiblio(zone) {
 
 function carte(t) {
   const c = etat.chapitres.titres[t.id];
-  const bd = badge(t, c), nouveauEN = estNouveau(t, c);
+  const bd = badge(t, c);
   const inconnu = luInconnu(t);   // chapitre lu pas renseigné : jamais « Nouveau »
   const lien = urlSure(t.url_lecture);
-  const anglais = c ? urlSure(c.url_dernier) : '';   // lien vers la sortie anglaise
   const vf = dernierVF(c, t), lienVF = c ? urlSure(c.url_vf) : '';
   const neuf = nouveauDepuis(t, c, depuisVisite());
   return `<article class="carte">
     <div class="couv-boite">${couverture(t)}
-      ${bd.type ? `<span class="badge ${bd.type === 'VF' ? 'vf' : 'discret'}">${bd.texte}</span>` : ''}
+      ${bd.type ? `<span class="badge vf">${bd.texte}</span>` : ''}
       <button class="mini" data-act="modifier" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.titre)}">✎</button>
     </div>
     <h3>${esc(t.titre)}${neuf ? ' <span class="nouv">nouveau</span>' : ''}</h3>
     <p class="jelis">${inconnu ? 'Chapitre lu ?' : 'Où j\'en suis : ch. ' + esc(t.lu)}</p>
     ${vf != null ? `<p class="meta vf-ligne">VF : ch. ${esc(vf)}${lienVF ? ` · <a class="lien-en" href="${esc(lienVF)}" target="_blank" rel="noopener noreferrer">Voir la VF</a>` : ''}</p>` : ''}
-    ${nouveauEN ? `<p class="meta">Sorti en anglais : ch. ${esc(c.dernier)}${anglais ? ` · <a class="lien-en" href="${esc(anglais)}" target="_blank" rel="noopener noreferrer">Voir en anglais</a>` : ''}</p>` : ''}
     ${lienARepare(t) ? `<form class="reparer" data-reparer="${esc(t.id)}"><label>Colle ici le lien Scan-Manga<input name="lien" type="url" inputmode="url" placeholder="https://…" required></label><button class="btn primaire">Enregistrer</button></form>` : ''}
     <div class="btns">
       ${lien ? `<a class="btn primaire" data-reprise="${esc(t.id)}" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${lienARepare(t) ? 'Chercher' : 'Lire'}</a>` : `<span class="btn off">Pas de lien</span>`}

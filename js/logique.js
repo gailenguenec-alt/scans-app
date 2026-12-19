@@ -9,19 +9,6 @@ export function nombre(x) {
 // Chapitre lu inconnu : lu est null (ou absent). On ne peut alors pas dire « Nouveau ».
 export function luInconnu(titre) { return titre.lu == null || titre.lu === ''; }
 
-// Règle unique : « Nouveau » si dernier > lu (jamais si le chapitre lu est inconnu).
-export function estNouveau(titre, chap) {
-  if (luInconnu(titre)) return false;
-  if (!chap || chap.dernier == null) return false;
-  return nombre(chap.dernier) > nombre(titre.lu);
-}
-
-// Nombre de chapitres de retard (120.5 - 118 = 2.5 -> 3 chapitres).
-export function retard(titre, chap) {
-  if (!estNouveau(titre, chap)) return 0;
-  return Math.ceil(nombre(chap.dernier) - nombre(titre.lu));
-}
-
 // Garde seulement les liens http(s) : évite les liens « javascript: ».
 export function urlSure(u) {
   try { const x = new URL(u); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : ''; }
@@ -48,12 +35,6 @@ export function devinerTitre(url) {
 // Identifiant simple et unique pour un nouveau titre.
 export function nouvelId() {
   return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-}
-
-// Titres avec nouveaux chapitres, du plus récent au plus ancien.
-export function listeNouveautes(titres, chaps) {
-  return titres.filter(t => estNouveau(t, chaps[t.id]))
-    .sort((a, b) => String(chaps[b.id].date_dernier || '').localeCompare(String(chaps[a.id].date_dernier || '')));
 }
 
 // Couleur de dégradé stable à partir d'un texte (pour les couvertures manquantes).
@@ -108,11 +89,9 @@ export function retardVF(titre, chap) {
   return nouveauVF(titre, chap) ? Math.ceil(dernierVF(chap, titre) - nombre(titre.lu)) : 0;
 }
 
-// Badge de la carte : VF en priorité (vert), sinon EN discret, sinon rien.
-// Renvoie { type: 'VF'|'EN'|null, n, texte }.
+// Badge de la carte : vert « +N VF » s'il y a de la VF à lire, sinon rien.
 export function badge(titre, chap) {
   if (nouveauVF(titre, chap)) { const n = retardVF(titre, chap); return { type: 'VF', n, texte: `+${n} VF` }; }
-  if (estNouveau(titre, chap)) { const n = retard(titre, chap); return { type: 'EN', n, texte: `+${n} EN` }; }
   return { type: null, n: 0, texte: '' };
 }
 
@@ -128,32 +107,25 @@ export function listeNouvellesVF(titres, chaps) {
   return titres.filter(t => nouveauVF(t, chaps[t.id]))
     .sort((a, b) => dateVF(chaps[b.id], b).localeCompare(dateVF(chaps[a.id], a)));
 }
-// En avance en anglais seulement (ceux qui ont déjà une nouvelle VF sont dans l'autre section).
-export function listeEnAvanceEN(titres, chaps) {
-  return listeNouveautes(titres, chaps).filter(t => !nouveauVF(t, chaps[t.id]));
-}
-
 // « Nouveau depuis ta dernière visite » : date (AAAA-MM-JJ…) strictement après le jour de la visite.
 export function apres(date, depuis) {
   if (!date || !depuis) return false;
   return String(date).slice(0, 10) > String(depuis).slice(0, 10);
 }
 export function nouveauDepuis(titre, chap, depuis) {
-  chap = chap || {};
-  return (nouveauVF(titre, chap) && apres(dateVF(chap, titre), depuis)) || (estNouveau(titre, chap) && apres(chap.date_dernier, depuis));
+  return nouveauVF(titre, chap || {}) && apres(dateVF(chap || {}, titre), depuis);
 }
-// Nombre affiché sur la pastille : nouvelles VF + sorties EN arrivées depuis la dernière visite.
+// Nombre affiché sur la pastille : nouvelles VF arrivées depuis la dernière visite.
 export function compteurPastille(titres, chaps, depuis) {
-  return titres.filter(t => nouveauVF(t, chaps[t.id]) || (estNouveau(t, chaps[t.id]) && apres(chaps[t.id].date_dernier, depuis))).length;
+  return titres.filter(t => nouveauDepuis(t, chaps[t.id], depuis)).length;
 }
 
 // ---------- Tri de la bibliothèque ----------
-// Écart = chapitres de retard (VF si elle existe, sinon anglais).
+// Écart = chapitres de retard en VF seulement (0 s'il n'y a pas de VF).
 export function ecart(titre, chap) {
   if (luInconnu(titre)) return 0;
   const vf = dernierVF(chap, titre);
-  if (vf != null) return Math.max(0, vf - nombre(titre.lu));
-  return retard(titre, chap);
+  return vf != null ? Math.max(0, vf - nombre(titre.lu)) : 0;
 }
 // mode : 'recent' (lu récemment), 'ecart' (plus gros écart), 'az'. Ne modifie pas la liste d'origine.
 export function trier(titres, chaps, mode) {
