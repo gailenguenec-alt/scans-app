@@ -37,3 +37,53 @@ export function genresPresents(titres) {
   titres.forEach(t => (t.genres || []).forEach(g => n[g] = (n[g] || 0) + 1));
   return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
+
+// Emoji des genres (pour les puces).
+const EMOJI_GENRE = { Action: '💥', Adventure: '🧭', Comedy: '😂', Drama: '🎭', Ecchi: '🔥', Fantasy: '🧙', Horror: '👻', 'Mahou Shoujo': '🪄',
+  Mecha: '🤖', Music: '🎵', Mystery: '🕵️', Psychological: '🧠', Romance: '💗', 'Sci-Fi': '🚀', 'Slice of Life': '☕', Sports: '⚽',
+  Supernatural: '🔮', Thriller: '😱' };
+export const genreEmoji = g => EMOJI_GENRE[g] || '🏷️';
+
+// ---------- Thèmes (regroupent les tags AniList, en anglais, de t.tags) ----------
+// Les tags de forme (Full Color, Long Strip, Male Protagonist, Heterosexual…) ne sont dans aucun thème : ils sont ignorés.
+// L'ordre de cette liste sert aussi à choisir les étiquettes de la carte (les premiers thèmes d'un titre).
+export const THEMES = {
+  isekai:       { emoji: '🌀', nom: 'Isekai', tags: ['Isekai'] },
+  regression:   { emoji: '🔄', nom: 'Régression / temps', tags: ['Age Regression', 'Time Manipulation', 'Time Skip'] },
+  reincarnation:{ emoji: '👼', nom: 'Réincarnation', tags: ['Reincarnation'] },
+  vengeance:    { emoji: '😤', nom: 'Vengeance', tags: ['Revenge'] },
+  murim:        { emoji: '🥋', nom: 'Arts martiaux / Murim', tags: ['Martial Arts', 'Wuxia'] },
+  cultivation:  { emoji: '🧘', nom: 'Cultivation', tags: ['Cultivation'] },
+  donjons:      { emoji: '🏰', nom: 'Donjons & tours', tags: ['Dungeon'] },
+  systeme:      { emoji: '🎮', nom: 'Système / jeu vidéo', tags: ['Video Games', 'Virtual World', 'Death Game'] },
+  magie:        { emoji: '🪄', nom: 'Magie', tags: ['Magic'] },
+  epee:         { emoji: '⚔️', nom: 'Combat à l\'épée', tags: ['Swordplay'] },
+  demons:       { emoji: '😈', nom: 'Démons', tags: ['Demons'] },
+  dragons:      { emoji: '🐉', nom: 'Dragons', tags: ['Dragons'] },
+  dieux:        { emoji: '✨', nom: 'Dieux', tags: ['Gods'] },
+  academie:     { emoji: '🏫', nom: 'Académie', tags: ['School'] },
+  pouvoirs:     { emoji: '🦸', nom: 'Super-pouvoirs', tags: ['Super Power'] },
+  urbaine:      { emoji: '🌆', nom: 'Fantasy urbaine', tags: ['Urban Fantasy'] },
+  apocalypse:   { emoji: '☢️', nom: 'Apocalypse & survie', tags: ['Post-Apocalyptic', 'Survival'] },
+  vampires:     { emoji: '🧛', nom: 'Vampires', tags: ['Vampire'] },
+  necromancie:  { emoji: '💀', nom: 'Nécromancie', tags: ['Necromancy'] },
+  royaute:      { emoji: '👑', nom: 'Royauté & politique', tags: ['Royal Affairs', 'Kingdom Management', 'Politics'] },
+  heroine:      { emoji: '👩', nom: 'Héroïne', tags: ['Female Protagonist'] },
+  antiheros:    { emoji: '😎', nom: 'Anti-héros', tags: ['Anti-Hero'] },
+  harem:        { emoji: '💕', nom: 'Harem', tags: ['Female Harem', 'Male Harem', 'Harem'] },
+  tragedie:     { emoji: '😢', nom: 'Tragédie', tags: ['Tragedy'] },
+};
+const TAG_VERS_THEME = {};
+Object.entries(THEMES).forEach(([id, th]) => th.tags.forEach(tag => TAG_VERS_THEME[tag.toLowerCase()] = id));
+
+// Thèmes d'un titre (identifiants, sans doublon), dans l'ordre de THEMES.
+export function themesDe(t) {
+  const ids = new Set((t?.tags || []).map(tag => TAG_VERS_THEME[String(tag).toLowerCase()]).filter(Boolean));
+  return Object.keys(THEMES).filter(id => ids.has(id));
+}
+// Thèmes présents dans la liste, du plus fréquent au plus rare : [[id, nombre], …].
+export function themesPresents(titres) {
+  const n = {};
+  titres.forEach(t => themesDe(t).forEach(id => n[id] = (n[id] || 0) + 1));
+  return Object.entries(n).sort((a, b) => b[1] - a[1] || THEMES[a[0]].nom.localeCompare(THEMES[b[0]].nom, 'fr'));
+}

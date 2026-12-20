@@ -139,3 +139,17 @@ console.log('Lien du chapitre + VF site : OK');
   assert.equal(f2.ecartes.length, 1);                     // « ecartes » seulement distant : gardé
   console.log('Pas ouf : OK');
 }
+// --- Thèmes (regroupement des tags AniList) ---
+{
+  const { themesDe, themesPresents, THEMES, genreEmoji } = await import('../js/categories.js');
+  const a = { id: 'a', tags: ['Male Protagonist', 'Full Color', 'Age Regression', 'Time Manipulation', 'Dungeon', 'Isekai'] };
+  const b = { id: 'b', tags: ['Wuxia', 'Martial Arts', 'Long Strip', 'Heterosexual'] };
+  assert.deepEqual(themesDe(a), ['isekai', 'regression', 'donjons']);     // Age Regression + Time Manipulation = un seul thème
+  assert.deepEqual(themesDe(b), ['murim']);                                // Wuxia + Martial Arts = un seul thème, tags de forme ignorés
+  assert.deepEqual(themesDe({ id: 'c', tags: ['Full Color', 'Male Protagonist'] }), []);
+  assert.deepEqual(themesDe({ id: 'd' }), []);
+  assert.deepEqual(themesPresents([a, b, { id: 'e', tags: ['Dungeon', 'isekai'] }]).map(([k, n]) => k + ':' + n), ['donjons:2', 'isekai:2', 'murim:1', 'regression:1']);
+  assert(Object.values(THEMES).every(t => t.emoji && t.nom && t.tags.length));
+  assert.equal(genreEmoji('Action'), '💥'); assert.equal(genreEmoji('Inconnu'), '🏷️');
+  console.log('Thèmes : OK');
+}

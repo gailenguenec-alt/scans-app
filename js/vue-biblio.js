@@ -4,7 +4,7 @@ import { nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF
 import { noterReprise, depuisVisite } from './suivi.js';
 import { traiterLien } from './partage.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
-import { TYPES, typeDe, compterTypes, genresPresents, genreFr } from './categories.js';
+import { TYPES, typeDe, compterTypes, genresPresents, genreFr, genreEmoji, THEMES, themesDe, themesPresents } from './categories.js';
 
 // Fenêtre « C'est quoi ? » : explique chaque catégorie.
 function expliquerCategories() {
@@ -27,29 +27,35 @@ function mini(t) {
 // Filtres gardés d'une visite à l'autre.
 const memo = (cle, defaut) => localStorage.getItem('scans.' + cle) || defaut;
 let filtre = memo('statut', 'tous'), recherche = '';
-let categorie = memo('categorie', 'tous'), genre = memo('genre', '');
+let categorie = memo('categorie', 'tous'), genre = memo('genre', ''), theme = memo('theme', '');
 let tri = memo('tri', 'recent');   // « Lu récemment » par défaut
 const TRIS = { recent: 'Lu récemment', ecart: 'Plus gros écart', az: 'A-Z' };
 const STATUTS = { en_cours: 'En cours', pause: 'En pause', fini: 'Terminé' };
 const sansAccent = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function rendreBiblio(zone) {
+  const defile = {};   // position des rangées de puces avant de tout redessiner
+  zone.querySelectorAll('[data-rang]').forEach(r => { defile[r.dataset.rang] = r.scrollLeft; });
   const tous = visibles(etat.biblio.titres);   // les titres « pas ouf » n'apparaissent pas ici
   const nbPasOuf = compterPasOuf(etat.biblio);
   const aReparer = tous.filter(lienARepare).length;
   const nb = compterTypes(tous);
   if (categorie !== 'tous' && !nb[categorie]) categorie = 'tous';   // catégorie vide : on revient à « Tous »
+  const genres = genresPresents(tous), themes = themesPresents(tous);
+  if (genre && !genres.some(([g]) => g === genre)) genre = '';        // genre ou thème qui n'existe plus : on l'oublie
+  if (theme && !themes.some(([k]) => k === theme)) theme = '';
   const q = sansAccent(recherche.trim());
   const liste = trier(tous.filter(t =>
     (filtre === 'tous' || (filtre === 'liens' ? lienARepare(t) : t.statut === filtre))
     && (categorie === 'tous' || typeDe(t) === categorie)
     && (!genre || (t.genres || []).includes(genre))
+    && (!theme || themesDe(t).includes(theme))
     && (!q || sansAccent(t.titre).includes(q))),
     etat.chapitres.titres, tri);
   const cats = ['tous', 'manhwa', 'manga', 'manhua', 'autre'].filter(k => k === 'tous' || nb[k]);
   const enCours = tous.filter(t => t.statut === 'en_cours').length;
   const aLire = tous.filter(t => badge(t, etat.chapitres.titres[t.id]).type).length;
-  const reprendre = filtre === 'tous' && categorie === 'tous' && !genre && !q
+  const reprendre = filtre === 'tous' && categorie === 'tous' && !genre && !theme && !q
     ? trier(tous.filter(t => t.maj_lu && t.statut !== 'fini'), etat.chapitres.titres, 'recent').slice(0, 8) : [];
   zone.innerHTML = `
     <div class="stats">
@@ -71,13 +77,20 @@ export function rendreBiblio(zone) {
         ${['tous', 'en_cours', 'pause', 'fini'].map(s => `<button class="puce" data-f="${s}" aria-pressed="${filtre === s}">${s === 'tous' ? 'Tous' : STATUTS[s]}</button>`).join('')}
         ${aReparer ? `<button class="puce" data-f="liens" aria-pressed="${filtre === 'liens'}">Liens à réparer (${aReparer})</button>` : ''}
       </div>
+      ${genres.length ? `<div class="cats-tete"><h2>Genres</h2></div>
+      <div class="rang-puces" data-rang="genres" role="group" aria-label="Filtrer par genre">
+        ${genres.map(([g, n]) => `<button class="chip" data-g="${esc(g)}" aria-pressed="${genre === g}"><i>${genreEmoji(g)}</i><b>${esc(genreFr(g))}</b><span>${n}</span></button>`).join('')}
+      </div>` : ''}
+      ${themes.length ? `<div class="cats-tete"><h2>Thèmes</h2></div>
+      <div class="rang-puces" data-rang="themes" role="group" aria-label="Filtrer par thème">
+        ${themes.map(([k, n]) => `<button class="chip" data-th="${k}" aria-pressed="${theme === k}"><i>${THEMES[k].emoji}</i><b>${esc(THEMES[k].nom)}</b><span>${n}</span></button>`).join('')}
+      </div>` : ''}
       <div class="deux">
-        <label class="tri">Genre <select id="genre" aria-label="Filtrer par genre"><option value="">Tous</option>${genresPresents(tous).map(([g, n]) => `<option value="${esc(g)}" ${genre === g ? 'selected' : ''}>${esc(genreFr(g))} (${n})</option>`).join('')}</select></label>
         <label class="tri">Trier <select id="tri" aria-label="Trier la bibliothèque">${Object.entries(TRIS).map(([k, v]) => `<option value="${k}" ${tri === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       </div>
     </div>
     ${reprendre.length ? `<h2 class="titre-section">Reprendre</h2><div class="rangee">${reprendre.map(mini).join('')}</div>` : ''}
-    <div class="compte"><span>${liste.length} titre${liste.length > 1 ? 's' : ''}</span>${(categorie !== 'tous' || genre || filtre !== 'tous' || q) ? '<button class="lien-info" id="effacer" type="button">Tout afficher</button>' : ''}</div>
+    <div class="compte"><span>${liste.length} titre${liste.length > 1 ? 's' : ''}</span>${(categorie !== 'tous' || genre || theme || filtre !== 'tous' || q) ? '<button class="lien-info" id="effacer" type="button">Tout afficher</button>' : ''}</div>
     ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', tous.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}
     ${nbPasOuf ? `<div class="lien-discret"><a href="#/pasouf">🙈 Pas ouf (${nbPasOuf})</a></div>` : ''}`;
   // « Coller le lien » : lit le presse-papiers au toucher ; si le téléphone refuse, un petit champ s'ouvre.
@@ -90,12 +103,15 @@ export function rendreBiblio(zone) {
   rech.oninput = () => { recherche = rech.value; const pos = rech.selectionStart; rendreBiblio(zone); const n = $('#rech', zone); n.focus(); n.setSelectionRange(pos, pos); };
   zone.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; localStorage.setItem('scans.statut', filtre); rendreBiblio(zone); });
   zone.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { categorie = b.dataset.c; localStorage.setItem('scans.categorie', categorie); rendreBiblio(zone); });
-  $('#genre', zone).onchange = e => { genre = e.target.value; localStorage.setItem('scans.genre', genre); rendreBiblio(zone); };
+  // Puces de genre et de thème : un toucher active, un deuxième toucher désactive.
+  zone.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { genre = genre === b.dataset.g ? '' : b.dataset.g; localStorage.setItem('scans.genre', genre); rendreBiblio(zone); });
+  zone.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { theme = theme === b.dataset.th ? '' : b.dataset.th; localStorage.setItem('scans.theme', theme); rendreBiblio(zone); });
+  zone.querySelectorAll('[data-rang]').forEach(r => { r.scrollLeft = defile[r.dataset.rang] || 0; });   // la rangée reste où elle était
   $('#tri', zone).onchange = e => { tri = e.target.value; localStorage.setItem('scans.tri', tri); rendreBiblio(zone); };
   $('#info-cats', zone).onclick = expliquerCategories;
   const eff = $('#effacer', zone);
-  if (eff) eff.onclick = () => { filtre = 'tous'; categorie = 'tous'; genre = ''; recherche = '';
-    ['statut', 'categorie', 'genre'].forEach(k => localStorage.removeItem('scans.' + k)); rendreBiblio(zone); };
+  if (eff) eff.onclick = () => { filtre = 'tous'; categorie = 'tous'; genre = ''; theme = ''; recherche = '';
+    ['statut', 'categorie', 'genre', 'theme'].forEach(k => localStorage.removeItem('scans.' + k)); rendreBiblio(zone); };
   zone.querySelectorAll('[data-reprise]').forEach(a => a.addEventListener('click', () => noterReprise(a.dataset.reprise)));
   zone.querySelectorAll('[data-reparer]').forEach(f => f.onsubmit = e => { e.preventDefault(); reparer(f.dataset.reparer, f.elements.lien.value, zone); });
   zone.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act, b.dataset.id, zone));
@@ -130,6 +146,7 @@ function carte(t) {
       <button class="mini" data-act="modifier" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.titre)}">✎</button>
     </div>
     <h3>${esc(t.titre)}${neuf ? ' <span class="nouv">nouveau</span>' : ''}</h3>
+    ${themesDe(t).length ? `<p class="themes-carte">${themesDe(t).slice(0, 2).map(k => `<span>${THEMES[k].emoji} ${esc(THEMES[k].nom)}</span>`).join('')}</p>` : ''}
     <p class="jelis">${inconnu ? 'Chapitre lu ?' : 'Où j\'en suis : ch. ' + esc(t.lu)}</p>
     ${vf != null ? `<p class="meta vf-ligne">VF : ch. ${esc(vf)}${lienVF ? ` · <a class="lien-en" href="${esc(lienVF)}" target="_blank" rel="noopener noreferrer">Voir la VF</a>` : ''}</p>` : ''}
     ${lienARepare(t) ? `<form class="reparer" data-reparer="${esc(t.id)}"><label>Colle ici le lien Scan-Manga<input name="lien" type="url" inputmode="url" placeholder="https://…" required></label><button class="btn primaire">Enregistrer</button></form>` : ''}

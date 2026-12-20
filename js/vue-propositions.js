@@ -12,7 +12,7 @@ export function rendreProps(zone) {
     const lien = urlSure(p.lien) || `https://anilist.co/manga/${encodeURIComponent(p.anilist_id)}`;
     return `<article class="carte"><div class="couv-boite">${couverture(p)}${p.score ? `<span class="badge score">★ ${esc(p.score)}</span>` : ''}</div>
       <h3>${esc(p.titre)}</h3><p class="meta">${esc((p.genres || []).join(' · '))}</p>
-      ${pq.length ? `<p class="parce">Parce que tu lis ${esc(pq.join(', '))}</p>` : ''}
+      ${p.raison ? `<p class="parce">${esc(p.raison)}</p>` : pq.length ? `<p class="parce">Parce que tu lis ${esc(pq.join(', '))}</p>` : ''}
       <div class="btns"><button class="btn primaire" data-ajout="${esc(p.anilist_id)}">Ajouter à ma liste</button>
       <a class="btn" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">AniList</a>
       <button class="btn" data-ecarter="${esc(p.anilist_id)}" aria-label="Pas ouf : ${esc(p.titre)}">👎 Pas ouf</button></div></article>`; }).join('')}</div>`
