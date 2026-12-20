@@ -4,29 +4,80 @@ import { nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF
 import { noterReprise, depuisVisite } from './suivi.js';
 import { traiterLien } from './partage.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
+import { TYPES, typeDe, compterTypes, genresPresents, genreFr } from './categories.js';
 
-let filtre = 'tous', recherche = '';
-let tri = localStorage.getItem('scans.tri') || 'recent';   // « Lu récemment » par défaut
+// Fenêtre « C'est quoi ? » : explique chaque catégorie.
+function expliquerCategories() {
+  const d = $('#dialogue');
+  d.innerHTML = `<div class="formulaire"><h2>Les catégories de scans</h2>
+    ${['manhwa', 'manga', 'manhua'].map(k => `<div class="explique" style="--c:${TYPES[k].couleur}"><h3>${TYPES[k].drapeau} ${TYPES[k].nom} <small>${esc(TYPES[k].pays)}</small></h3><p>${esc(TYPES[k].texte)}</p></div>`).join('')}
+    <p class="meta">Le « scan » est la version numérisée et traduite par des fans ou un éditeur. Le robot trouve la catégorie tout seul chaque matin.</p>
+    <button class="btn primaire" id="fermer-info">Compris</button></div>`;
+  d.showModal();
+  $('#fermer-info', d).onclick = () => d.close();
+}
+
+// Petite couverture de la rangée « Reprendre ».
+function mini(t) {
+  const lien = lienLire(t);
+  return `<a class="mini-carte" ${lien ? `href="${esc(lien)}" target="_blank" rel="noopener noreferrer" data-reprise="${esc(t.id)}"` : ''}>
+    ${couverture(t)}<span>${esc(t.titre)}</span><small>${luInconnu(t) ? 'ch. ?' : 'ch. ' + esc(t.lu)}</small></a>`;
+}
+
+// Filtres gardés d'une visite à l'autre.
+const memo = (cle, defaut) => localStorage.getItem('scans.' + cle) || defaut;
+let filtre = memo('statut', 'tous'), recherche = '';
+let categorie = memo('categorie', 'tous'), genre = memo('genre', '');
+let tri = memo('tri', 'recent');   // « Lu récemment » par défaut
 const TRIS = { recent: 'Lu récemment', ecart: 'Plus gros écart', az: 'A-Z' };
 const STATUTS = { en_cours: 'En cours', pause: 'En pause', fini: 'Terminé' };
+const sansAccent = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function rendreBiblio(zone) {
-  const aReparer = etat.biblio.titres.filter(lienARepare).length;
-  const liste = trier(etat.biblio.titres.filter(t =>
-    (filtre === 'tous' || (filtre === 'liens' ? lienARepare(t) : t.statut === filtre)) && t.titre.toLowerCase().includes(recherche.toLowerCase())),
+  const tous = etat.biblio.titres;
+  const aReparer = tous.filter(lienARepare).length;
+  const nb = compterTypes(tous);
+  if (categorie !== 'tous' && !nb[categorie]) categorie = 'tous';   // catégorie vide : on revient à « Tous »
+  const q = sansAccent(recherche.trim());
+  const liste = trier(tous.filter(t =>
+    (filtre === 'tous' || (filtre === 'liens' ? lienARepare(t) : t.statut === filtre))
+    && (categorie === 'tous' || typeDe(t) === categorie)
+    && (!genre || (t.genres || []).includes(genre))
+    && (!q || sansAccent(t.titre).includes(q))),
     etat.chapitres.titres, tri);
+  const cats = ['tous', 'manhwa', 'manga', 'manhua', 'autre'].filter(k => k === 'tous' || nb[k]);
+  const enCours = tous.filter(t => t.statut === 'en_cours').length;
+  const aLire = tous.filter(t => badge(t, etat.chapitres.titres[t.id]).type).length;
+  const reprendre = filtre === 'tous' && categorie === 'tous' && !genre && !q
+    ? trier(tous.filter(t => t.maj_lu && t.statut !== 'fini'), etat.chapitres.titres, 'recent').slice(0, 8) : [];
   zone.innerHTML = `
+    <div class="stats">
+      <div><b>${tous.length}</b><span>titres</span></div>
+      <div><b>${enCours}</b><span>en cours</span></div>
+      <div><b>${aLire}</b><span>avec VF à lire</span></div>
+    </div>
     <div class="outils">
       <div class="coller"><button class="btn primaire" id="coller">📋 Coller le lien</button></div>
       <div class="coller-champ" id="coller-champ" hidden><input id="coller-txt" type="url" inputmode="url" placeholder="Colle le lien ici" aria-label="Lien à coller"><button class="btn primaire" id="coller-ok">OK</button></div>
-      <input id="rech" type="search" placeholder="Rechercher un titre" value="${esc(recherche)}" aria-label="Rechercher">
+      <div class="champ-rech"><input id="rech" type="search" placeholder="Rechercher un titre" value="${esc(recherche)}" aria-label="Rechercher"></div>
+      <div class="cats-tete"><h2>Catégories</h2><button class="lien-info" id="info-cats" type="button">C'est quoi ?</button></div>
+      <div class="cats" role="group" aria-label="Filtrer par catégorie">
+        ${cats.map(k => `<button class="cat" data-c="${k}" aria-pressed="${categorie === k}" style="--c:${k === 'tous' ? 'var(--accent)' : TYPES[k].couleur}">
+          <i>${k === 'tous' ? '📚' : TYPES[k].drapeau}</i><b>${k === 'tous' ? 'Tous' : TYPES[k].nom}</b><span>${nb[k]}</span></button>`).join('')}
+      </div>
+      ${categorie !== 'tous' ? `<p class="cat-aide">${TYPES[categorie].drapeau} <b>${TYPES[categorie].nom}</b> · ${esc(TYPES[categorie].pays)} — ${esc(TYPES[categorie].texte)}</p>` : ''}
       <div class="puces" role="group" aria-label="Filtrer par statut">
         ${['tous', 'en_cours', 'pause', 'fini'].map(s => `<button class="puce" data-f="${s}" aria-pressed="${filtre === s}">${s === 'tous' ? 'Tous' : STATUTS[s]}</button>`).join('')}
         ${aReparer ? `<button class="puce" data-f="liens" aria-pressed="${filtre === 'liens'}">Liens à réparer (${aReparer})</button>` : ''}
       </div>
-      <label class="tri">Trier : <select id="tri" aria-label="Trier la bibliothèque">${Object.entries(TRIS).map(([k, v]) => `<option value="${k}" ${tri === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div class="deux">
+        <label class="tri">Genre <select id="genre" aria-label="Filtrer par genre"><option value="">Tous</option>${genresPresents(tous).map(([g, n]) => `<option value="${esc(g)}" ${genre === g ? 'selected' : ''}>${esc(genreFr(g))} (${n})</option>`).join('')}</select></label>
+        <label class="tri">Trier <select id="tri" aria-label="Trier la bibliothèque">${Object.entries(TRIS).map(([k, v]) => `<option value="${k}" ${tri === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      </div>
     </div>
-    ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', etat.biblio.titres.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}`;
+    ${reprendre.length ? `<h2 class="titre-section">Reprendre</h2><div class="rangee">${reprendre.map(mini).join('')}</div>` : ''}
+    <div class="compte"><span>${liste.length} titre${liste.length > 1 ? 's' : ''}</span>${(categorie !== 'tous' || genre || filtre !== 'tous' || q) ? '<button class="lien-info" id="effacer" type="button">Tout afficher</button>' : ''}</div>
+    ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', tous.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}`;
   // « Coller le lien » : lit le presse-papiers au toucher ; si le téléphone refuse, un petit champ s'ouvre.
   $('#coller', zone).onclick = async () => {
     try { const txt = await navigator.clipboard.readText(); if (!txt.trim()) throw new Error('vide'); traiterLien(txt); }
@@ -35,8 +86,14 @@ export function rendreBiblio(zone) {
   $('#coller-ok', zone).onclick = () => { const v = $('#coller-txt', zone).value; $('#coller-champ', zone).hidden = true; traiterLien(v); };
   const rech = $('#rech', zone);
   rech.oninput = () => { recherche = rech.value; const pos = rech.selectionStart; rendreBiblio(zone); const n = $('#rech', zone); n.focus(); n.setSelectionRange(pos, pos); };
-  zone.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; rendreBiblio(zone); });
+  zone.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; localStorage.setItem('scans.statut', filtre); rendreBiblio(zone); });
+  zone.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { categorie = b.dataset.c; localStorage.setItem('scans.categorie', categorie); rendreBiblio(zone); });
+  $('#genre', zone).onchange = e => { genre = e.target.value; localStorage.setItem('scans.genre', genre); rendreBiblio(zone); };
   $('#tri', zone).onchange = e => { tri = e.target.value; localStorage.setItem('scans.tri', tri); rendreBiblio(zone); };
+  $('#info-cats', zone).onclick = expliquerCategories;
+  const eff = $('#effacer', zone);
+  if (eff) eff.onclick = () => { filtre = 'tous'; categorie = 'tous'; genre = ''; recherche = '';
+    ['statut', 'categorie', 'genre'].forEach(k => localStorage.removeItem('scans.' + k)); rendreBiblio(zone); };
   zone.querySelectorAll('[data-reprise]').forEach(a => a.addEventListener('click', () => noterReprise(a.dataset.reprise)));
   zone.querySelectorAll('[data-reparer]').forEach(f => f.onsubmit = e => { e.preventDefault(); reparer(f.dataset.reparer, f.elements.lien.value, zone); });
   zone.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act, b.dataset.id, zone));
@@ -66,6 +123,7 @@ function carte(t) {
   return `<article class="carte">
     <div class="couv-boite">${couverture(t)}
       ${bd.type ? `<span class="badge vf">${bd.texte}</span>` : ''}
+      <span class="type-tag" style="--c:${TYPES[typeDe(t)].couleur}">${TYPES[typeDe(t)].nom}</span>
       <button class="mini" data-act="modifier" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.titre)}">✎</button>
     </div>
     <h3>${esc(t.titre)}${neuf ? ' <span class="nouv">nouveau</span>' : ''}</h3>
@@ -123,6 +181,7 @@ function ouvrirEdition(t, zone) {
     <label>Dernier chapitre lu<input name="lu" inputmode="decimal" value="${esc(t.lu ?? '')}" placeholder="inconnu"></label>
     <label>Lien de lecture<input name="url" type="url" value="${esc(t.url_lecture)}"></label>
     <label>Statut<select name="statut">${Object.entries(STATUTS).map(([k, v]) => `<option value="${k}" ${t.statut === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Catégorie<select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${typeDe(t) === k ? 'selected' : ''}>${v.drapeau} ${v.nom}</option>`).join('')}</select></label>
     <div class="btns grands"><button class="btn primaire" value="ok">Enregistrer</button>
     <button class="btn danger" type="button" id="suppr">Supprimer</button>
     <button class="btn" value="annuler" formnovalidate>Annuler</button></div></form>`;
@@ -141,6 +200,7 @@ function ouvrirEdition(t, zone) {
     if (nouveauLu !== t.lu) t.maj_lu = new Date().toISOString();
     const urlSaisie = f.get('url').trim();
     t.titre = f.get('titre').trim() || t.titre; t.lu = String(f.get('lu')).trim() === '' ? null : nombre(f.get('lu')); t.url_lecture = urlSaisie; t.statut = f.get('statut');
+    if (f.get('type') !== typeDe(t)) t.type = f.get('type') === 'autre' ? null : f.get('type');
     // Chapitre changé et lien laissé tel quel : le lien suit le nouveau chapitre (si on le connaît).
     if (nouveauLu !== avant.lu && nouveauLu != null && urlSaisie === avant.url_lecture) t.url_lecture = lienChapitre(t, nouveauLu) || urlSaisie;
     noterPrecedent(t, photo);

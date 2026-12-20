@@ -1,6 +1,6 @@
 // Recherche AniList (API GraphQL publique, sans clé).
 const REQUETE = `query($q:String){Page(perPage:6){media(search:$q,type:MANGA,sort:SEARCH_MATCH){
- id title{romaji english} coverImage{large} genres tags{name rank} siteUrl}}}`;
+ id title{romaji english} coverImage{large} genres tags{name rank} siteUrl countryOfOrigin}}}`;
 
 export async function chercherAniList(texte) {
   let rep;
@@ -17,5 +17,6 @@ export async function chercherAniList(texte) {
     couverture: m.coverImage?.large || '',
     genres: m.genres || [],
     tags: (m.tags || []).filter(t => t.rank >= 60).slice(0, 8).map(t => t.name),
+    type: { KR: 'manhwa', JP: 'manga', CN: 'manhua', TW: 'manhua', HK: 'manhua' }[m.countryOfOrigin] || null,
     lien: m.siteUrl }));
 }
