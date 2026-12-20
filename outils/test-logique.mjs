@@ -97,3 +97,45 @@ console.log('Lien du chapitre + VF site : OK');
   assert(!revenirAvant({ lu: 1 }));
   console.log('Lien d\'avant : OK');
 }
+// --- « Pas ouf » ---
+{
+  const { visibles, pasOuf, ideesEcartees, estEcartee, compterPasOuf, listeNouvellesVF, compteurPastille, nouveauVF } = await import('../js/logique.js');
+  const { etat, rangerPasOuf, ecarterIdee, remettreIdee, fusionner } = await import('../js/store.js');
+  // mode démo : sauverBibliotheque écrit dans localStorage -> on en fournit un faux
+  globalThis.localStorage = { setItem() {}, getItem() { return null; }, removeItem() {} };
+  etat.demo = true;
+  const a = { id: 'a', titre: 'A', lu: 1 }, b = { id: 'b', titre: 'B', lu: 1 };
+  etat.biblio = { version: 1, titres: [a, b] };
+  const chp = { a: { dernier_vf: 5, date_vf: '2026-12-01' }, b: { dernier_vf: 5, date_vf: '2026-12-01' } };
+  assert.equal(listeNouvellesVF([a, b], chp).length, 2);
+  await rangerPasOuf(a);
+  assert.equal(a.pas_ouf, true); assert(a.pas_ouf_le);
+  assert.deepEqual(visibles(etat.biblio.titres).map(t => t.id), ['b']);
+  assert.deepEqual(pasOuf(etat.biblio.titres).map(t => t.id), ['a']);
+  assert.equal(nouveauVF(a, chp.a), false);                                         // plus de badge « nouveau VF »
+  assert.deepEqual(listeNouvellesVF(etat.biblio.titres, chp).map(t => t.id), ['b']); // plus dans Nouveautés
+  assert.equal(compteurPastille(etat.biblio.titres, chp, '2026-11-30'), 1);          // ni dans la pastille
+  assert.equal(compterPasOuf(etat.biblio), 1);
+  // idées écartées
+  assert.deepEqual(ideesEcartees(etat.biblio), []); assert(!estEcartee(etat.biblio, 42));
+  await ecarterIdee({ anilist_id: 42, titre: 'Idée', couverture: 'https://x/c.jpg' });
+  await ecarterIdee({ anilist_id: 42, titre: 'Idée' });                              // pas de doublon
+  assert.equal(etat.biblio.ecartes.length, 1); assert(estEcartee(etat.biblio, '42'));
+  assert.deepEqual(Object.keys(etat.biblio.ecartes[0]).sort(), ['anilist_id', 'couverture', 'le', 'titre']);
+  assert.equal(compterPasOuf(etat.biblio), 2);
+  await remettreIdee(42); assert(!estEcartee(etat.biblio, 42));
+  // remettre : pas_ouf false, le champ reste (la fusion ne le ressort pas)
+  await rangerPasOuf(a, false); assert.equal(a.pas_ouf, false); assert.equal(visibles(etat.biblio.titres).length, 2);
+  // fusion : les champs inconnus sont gardés, la décision « pas ouf » la plus récente gagne
+  const local = { version: 1, ecartes: [{ anilist_id: 7, titre: 'Z', couverture: '', le: 'x' }], titres: [{ id: 'a', titre: 'A', lu: 1, maj_lu: '2026-01-01', pas_ouf: true, pas_ouf_le: '2026-12-02T00:00:00Z' }] };
+  const distant = { version: 1, titres: [{ id: 'a', titre: 'A', lu: 9, maj_lu: '2026-12-01', pas_ouf: false, pas_ouf_le: '2026-12-01T00:00:00Z', dernier_vf_site: 3 }, { id: 'n', titre: 'N', pas_ouf: true }] };
+  const f = fusionner(local, distant);
+  assert.equal(f.titres[0].lu, 9);                        // le suivi auto (plus récent) gagne pour le chapitre
+  assert.equal(f.titres[0].pas_ouf, true);                // mais le 👎 plus récent est gardé
+  assert.equal(f.titres[0].dernier_vf_site, 3);
+  assert.equal(f.titres.find(t => t.id === 'n').pas_ouf, true);   // titre seulement distant : champ gardé
+  assert.equal(f.ecartes.length, 1);
+  const f2 = fusionner({ version: 1, titres: [] }, { version: 1, ecartes: [{ anilist_id: 1 }], titres: [] });
+  assert.equal(f2.ecartes.length, 1);                     // « ecartes » seulement distant : gardé
+  console.log('Pas ouf : OK');
+}

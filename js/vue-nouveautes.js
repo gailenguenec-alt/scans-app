@@ -1,11 +1,11 @@
 // Onglet 2 : Nouveautés + « À vérifier à la main ».
 import { etat } from './store.js';
-import { dernierVF, dateVF, listeNouvellesVF, retardVF, urlSure, nouveauDepuis } from './logique.js';
+import { visibles, dernierVF, dateVF, listeNouvellesVF, retardVF, urlSure, nouveauDepuis } from './logique.js';
 import { depuisVisite } from './suivi.js';
 import { esc, couverture, vide } from './outils.js';
 
 export function rendreNouveautes(zone) {
-  const chaps = etat.chapitres.titres, titres = etat.biblio.titres;
+  const chaps = etat.chapitres.titres, titres = visibles(etat.biblio.titres);
   const nouvellesVF = listeNouvellesVF(titres, chaps), depuis = depuisVisite();
   const neuf = t => nouveauDepuis(t, chaps[t.id], depuis) ? ' <span class="nouv">nouveau</span>' : '';
   const averifier = titres.filter(t => chaps[t.id]?.etat === 'a_verifier');

@@ -1,6 +1,6 @@
 // État de l'application : données chargées, mode démo, sauvegarde.
 import { lireJson, ecrireJson, connecte } from './github.js';
-import { lienChapitre } from './logique.js';
+import { lienChapitre, estEcartee } from './logique.js';
 
 export const etat = {
   demo: true, erreur: '',
@@ -55,9 +55,14 @@ export function fusionner(local, distant) {
     const d = parId.get(t.id);
     if (!d) return t;
     parId.delete(t.id);
-    return (d.maj_lu || '') > (t.maj_lu || '') ? { ...t, ...d } : { ...d, ...t };
+    const m = (d.maj_lu || '') > (t.maj_lu || '') ? { ...t, ...d } : { ...d, ...t };
+    // « Pas ouf » : la décision la plus récente (pas_ouf_le) gagne, même si l'autre côté a un maj_lu plus récent.
+    if ((d.pas_ouf_le || '') > (t.pas_ouf_le || '')) { m.pas_ouf = d.pas_ouf; m.pas_ouf_le = d.pas_ouf_le; }
+    else if (t.pas_ouf_le) { m.pas_ouf = t.pas_ouf; m.pas_ouf_le = t.pas_ouf_le; }
+    return m;
   });
   for (const d of parId.values()) titres.push(d);
+  // Champs de la racine (ex. « ecartes ») : la version locale gagne, celle du distant sert de repli.
   return { ...distant, ...local, titres };
 }
 
@@ -119,4 +124,26 @@ export function definirLu(titre, valeur, message, avant) {
   titre.maj_lu = new Date().toISOString();
   noterPrecedent(titre, avant);
   return sauverBibliotheque(message || `Lu : ${titre.titre} ${valeur}`);
+}
+
+// ---------- « Pas ouf » ----------
+// Range un titre dans l'onglet caché (ou le remet avec valeur = false). On met pas_ouf à false au lieu de
+// supprimer le champ : ainsi la fusion avec une version plus récente ne le ressort pas. Renvoie la promesse de sauvegarde.
+export function rangerPasOuf(titre, valeur = true) {
+  titre.pas_ouf = valeur;
+  titre.pas_ouf_le = new Date().toISOString();
+  return sauverBibliotheque((valeur ? 'Pas ouf : ' : 'Remis dans la biblio : ') + titre.titre);
+}
+
+// Écarte une idée (onglet Idées) : elle est notée dans bibliotheque.json -> ecartes.
+export function ecarterIdee(idee) {
+  if (!Array.isArray(etat.biblio.ecartes)) etat.biblio.ecartes = [];
+  if (estEcartee(etat.biblio, idee.anilist_id)) return Promise.resolve();
+  etat.biblio.ecartes.push({ anilist_id: idee.anilist_id, titre: idee.titre, couverture: idee.couverture || '', le: new Date().toISOString() });
+  return sauverBibliotheque('Idée écartée : ' + idee.titre);
+}
+// Remet une idée écartée (on la retire de « ecartes »).
+export function remettreIdee(anilistId) {
+  etat.biblio.ecartes = (etat.biblio.ecartes || []).filter(e => String(e.anilist_id) !== String(anilistId));
+  return sauverBibliotheque('Idée remise');
 }

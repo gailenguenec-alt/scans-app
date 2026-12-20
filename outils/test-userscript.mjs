@@ -109,3 +109,10 @@ console.log('TOUT EST BON');
   assert.equal(bb.titres[0].precedent, p, 'pas d\'écrasement si rien ne change');
   console.log('precedent userscript : OK');
 }
+// --- Champs « Pas ouf » gardés par le script de suivi ---
+{
+  const bb = { version: 1, ecartes: [{ anilist_id: 9 }], titres: [{ id: 'daywalker', titre: 'Daywalker', url_lecture: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-20-FR_1.html', lu: 20, maj_lu: 'avant', pas_ouf: true, pas_ouf_le: '2026-12-20T00:00:00Z' }] };
+  S.appliquer(bb, S.detecter({ url: 'https://m.scan-manga.com/lecture-en-ligne/Daywalker-Chapitre-25-FR_9.html' }), 'maintenant');
+  assert.equal(bb.titres[0].pas_ouf, true); assert.equal(bb.titres[0].pas_ouf_le, '2026-12-20T00:00:00Z'); assert.equal(bb.ecartes.length, 1);
+  console.log('pas_ouf userscript : OK');
+}

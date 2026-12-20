@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "share_target": { "action": "./?partage=1", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
-  "background_color": "#0f0d1a",
-  "theme_color": "#0f0d1a",
+  "background_color": "#0a0918",
+  "theme_color": "#0a0918",
   "icons": [
     { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }

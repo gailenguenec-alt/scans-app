@@ -1,7 +1,7 @@
 // Point d'entrée : onglets, chargement, service worker.
 import { etat, charger, rafraichirDonnees } from './store.js';
 import { $, squelettes, esc } from './outils.js';
-import { compteurPastille } from './logique.js';
+import { compteurPastille, visibles } from './logique.js';
 import { initPartage, lirePartage } from './partage.js';
 import { initSuivi, verifierRetour, depuisVisite } from './suivi.js';
 import { rendreBiblio } from './vue-biblio.js';
@@ -10,8 +10,10 @@ import { rendreWebtoon } from './vue-webtoon.js';
 import { rendreProps } from './vue-propositions.js';
 import { rendreAjouter } from './vue-ajouter.js';
 import { rendreReglages } from './vue-reglages.js';
+import { rendrePasOuf } from './vue-pasouf.js';
 
-const VUES = { biblio: rendreBiblio, nouveautes: rendreNouveautes, webtoon: rendreWebtoon, propositions: rendreProps, ajouter: rendreAjouter, reglages: null };
+const VUES = { biblio: rendreBiblio, nouveautes: rendreNouveautes, webtoon: rendreWebtoon, propositions: rendreProps, ajouter: rendreAjouter, pasouf: rendrePasOuf, reglages: null };
+// « pasouf » est une page cachée : pas dans la barre du bas, on y va par un lien discret (bas de la Biblio, Réglages).
 const vue = $('#vue');
 
 function onglet() { const m = location.hash.match(/^#\/(\w+)/); return m && m[1] in VUES ? m[1] : 'biblio'; }
@@ -22,7 +24,7 @@ function afficher() {
   $('#bandeau').innerHTML = etat.demo ? 'Mode démo : données d\'essai. <a href="#/reglages">Ajouter ton jeton</a>' : '';
   $('#bandeau').hidden = !etat.demo;
   // pastille sur « Nouveautés »
-  const n = compteurPastille(etat.biblio.titres, etat.chapitres.titres, depuisVisite());
+  const n = compteurPastille(visibles(etat.biblio.titres), etat.chapitres.titres, depuisVisite());
   const p = $('#pastille'); p.textContent = n; p.hidden = !n;
   vue.classList.remove('entre'); void vue.offsetWidth; vue.classList.add('entre'); // relance l'animation
   verifierRetour();   // question « Tu as lu… ? » si on revient d'une lecture

@@ -81,6 +81,7 @@ export function lienChapitre(titre, n) {
 
 // Nouvelle VF : un chapitre français plus récent que le dernier lu (jamais si lu inconnu).
 export function nouveauVF(titre, chap) {
+  if (titre.pas_ouf) return false;   // un titre « pas ouf » n'apparaît plus nulle part (ni badge, ni pastille)
   const vf = dernierVF(chap, titre);
   return vf != null && !luInconnu(titre) && vf > nombre(titre.lu);
 }
@@ -140,3 +141,16 @@ export function trier(titres, chaps, mode) {
 // ---------- Liens à réparer ----------
 // Le robot met parfois une recherche Google à la place du vrai lien Scan-Manga.
 export function lienARepare(titre) { return /google\.[a-z.]+\/search/i.test(String(titre.url_lecture || '')); }
+
+// ---------- « Pas ouf » ----------
+// Un titre rangé dans « Pas ouf » garde pas_ouf: true (+ pas_ouf_le) : il disparaît de la bibliothèque,
+// de « Reprendre », des stats et des Nouveautés, mais reste dans bibliotheque.json.
+export const estPasOuf = t => !!(t && t.pas_ouf);
+export const visibles = titres => (titres || []).filter(t => !t.pas_ouf);
+export const pasOuf = titres => (titres || []).filter(t => t.pas_ouf)
+  .sort((a, b) => String(b.pas_ouf_le || '').localeCompare(String(a.pas_ouf_le || '')));
+// Idées écartées : bibliotheque.json -> ecartes: [{ anilist_id, titre, couverture, le }]
+export const ideesEcartees = biblio => Array.isArray(biblio && biblio.ecartes) ? biblio.ecartes : [];
+export const estEcartee = (biblio, anilistId) => ideesEcartees(biblio).some(e => String(e.anilist_id) === String(anilistId));
+// Nombre affiché sur le lien « Pas ouf (n) » : titres + idées écartées.
+export const compterPasOuf = biblio => pasOuf(biblio && biblio.titres).length + ideesEcartees(biblio).length;

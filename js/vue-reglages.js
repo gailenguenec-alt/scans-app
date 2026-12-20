@@ -2,6 +2,7 @@
 import { lireReglages, ecrireReglages, effacerReglages, tester, connecte } from './github.js';
 import { reinitialiserDemo, etat } from './store.js';
 import { esc, $, toast } from './outils.js';
+import { compterPasOuf } from './logique.js';
 
 export function rendreReglages(zone, apres) {
   const r = lireReglages();
@@ -17,6 +18,8 @@ export function rendreReglages(zone, apres) {
     <button class="btn danger" type="button" id="oubli">Effacer le jeton</button>
     ${etat.demo ? '<button class="btn" type="button" id="razdemo">Remettre la démo à zéro</button>' : ''}</div>
     <p id="resultat-test" class="meta" role="status"></p></form>
+    <h2 class="titre-section">Pas ouf</h2>
+    <a class="ligne-reglage" href="#/pasouf"><b>🙈 Pas ouf (${compterPasOuf(etat.biblio)})</b><span>Scans et idées mis de côté ›</span></a>
     <h2 class="titre-section">Suivi automatique (iPhone, Safari)</h2>
     <p class="meta">Le chapitre que tu lis se note tout seul dans ta bibliothèque (après 8 secondes sur la page). Seuls le titre, le numéro et l'adresse sont lus.</p>
     <ol class="meta">

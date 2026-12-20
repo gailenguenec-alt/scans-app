@@ -1,6 +1,6 @@
 // Onglet 1 : Bibliothèque (grille de couvertures).
-import { etat, sauverBibliotheque, definirLu, photoLu, noterPrecedent, revenirAvant } from './store.js';
-import { nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF, trier, lienARepare, nouveauDepuis } from './logique.js';
+import { etat, sauverBibliotheque, definirLu, photoLu, noterPrecedent, revenirAvant, rangerPasOuf } from './store.js';
+import { nombre, urlSure, luInconnu, dernierVF, lienChapitre, badge, peutAJourVF, trier, lienARepare, nouveauDepuis, visibles, compterPasOuf } from './logique.js';
 import { noterReprise, depuisVisite } from './suivi.js';
 import { traiterLien } from './partage.js';
 import { esc, $, couverture, toast, vide } from './outils.js';
@@ -34,7 +34,8 @@ const STATUTS = { en_cours: 'En cours', pause: 'En pause', fini: 'Terminé' };
 const sansAccent = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function rendreBiblio(zone) {
-  const tous = etat.biblio.titres;
+  const tous = visibles(etat.biblio.titres);   // les titres « pas ouf » n'apparaissent pas ici
+  const nbPasOuf = compterPasOuf(etat.biblio);
   const aReparer = tous.filter(lienARepare).length;
   const nb = compterTypes(tous);
   if (categorie !== 'tous' && !nb[categorie]) categorie = 'tous';   // catégorie vide : on revient à « Tous »
@@ -77,7 +78,8 @@ export function rendreBiblio(zone) {
     </div>
     ${reprendre.length ? `<h2 class="titre-section">Reprendre</h2><div class="rangee">${reprendre.map(mini).join('')}</div>` : ''}
     <div class="compte"><span>${liste.length} titre${liste.length > 1 ? 's' : ''}</span>${(categorie !== 'tous' || genre || filtre !== 'tous' || q) ? '<button class="lien-info" id="effacer" type="button">Tout afficher</button>' : ''}</div>
-    ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', tous.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}`;
+    ${liste.length ? `<div class="grille">${liste.map(carte).join('')}</div>` : vide('📚', tous.length ? 'Aucun titre ne correspond.' : 'Ta bibliothèque est vide. Va dans « Ajouter ».')}
+    ${nbPasOuf ? `<div class="lien-discret"><a href="#/pasouf">🙈 Pas ouf (${nbPasOuf})</a></div>` : ''}`;
   // « Coller le lien » : lit le presse-papiers au toucher ; si le téléphone refuse, un petit champ s'ouvre.
   $('#coller', zone).onclick = async () => {
     try { const txt = await navigator.clipboard.readText(); if (!txt.trim()) throw new Error('vide'); traiterLien(txt); }
@@ -124,6 +126,7 @@ function carte(t) {
     <div class="couv-boite">${couverture(t)}
       ${bd.type ? `<span class="badge vf">${bd.texte}</span>` : ''}
       <span class="type-tag" style="--c:${TYPES[typeDe(t)].couleur}">${TYPES[typeDe(t)].nom}</span>
+      <button class="mini haut" data-act="pasouf" data-id="${esc(t.id)}" aria-label="Pas ouf : ${esc(t.titre)}">👎</button>
       <button class="mini" data-act="modifier" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.titre)}">✎</button>
     </div>
     <h3>${esc(t.titre)}${neuf ? ' <span class="nouv">nouveau</span>' : ''}</h3>
@@ -148,9 +151,29 @@ async function reparer(id, texte, zone) {
   catch (e) { toast('Pas enregistré : ' + e.message, true); }
 }
 
+// 👎 « Pas ouf » : le titre quitte la bibliothèque (il reste dans bibliotheque.json, onglet caché #/pasouf).
+// Si l'enregistrement échoue, on remet le titre comme avant. Le message propose « Annuler ».
+async function mettrePasOuf(t, zone) {
+  // on ne redessine que si on est encore sur la bibliothèque (le message « Annuler » reste affiché quelques secondes)
+  const ici = () => { if (/^(#\/biblio.*)?$/.test(location.hash)) rendreBiblio(zone); };
+  const avant = { pas_ouf: t.pas_ouf, pas_ouf_le: t.pas_ouf_le };
+  const enCours = rangerPasOuf(t, true);
+  ici();
+  try {
+    await enCours;
+    toast('Rangé dans « Pas ouf »', false, { texte: 'Annuler', fn: async () => {
+      const ancien = { pas_ouf: t.pas_ouf, pas_ouf_le: t.pas_ouf_le };
+      const e = rangerPasOuf(t, false); ici();
+      try { await e; toast('Remis dans ta bibliothèque'); }
+      catch (er) { Object.assign(t, ancien); ici(); toast('Pas enregistré : ' + er.message, true); }
+    } });
+  } catch (e) { Object.assign(t, avant); ici(); toast('Pas enregistré : ' + e.message, true); }
+}
+
 async function action(act, id, zone) {
   const t = etat.biblio.titres.find(x => x.id === id); if (!t) return;
   if (act === 'modifier') return ouvrirEdition(t, zone);
+  if (act === 'pasouf') return mettrePasOuf(t, zone);
   if (act === 'retour') {
     if (!peutRevenir(t)) return;
     revenirAvant(t);   // échange courant <-> précédent
@@ -173,7 +196,8 @@ async function action(act, id, zone) {
 }
 
 // Fenêtre de modification / suppression.
-function ouvrirEdition(t, zone) {
+// « redessiner » : fonction qui réaffiche la page d'où on vient (par défaut la bibliothèque).
+export function ouvrirEdition(t, zone, redessiner = () => rendreBiblio(zone)) {
   const d = $('#dialogue');
   d.innerHTML = `<form method="dialog" class="formulaire" id="f-edit">
     <h2>Modifier</h2>
@@ -189,9 +213,9 @@ function ouvrirEdition(t, zone) {
   $('#suppr', d).onclick = async () => {
     if (!confirm('Supprimer « ' + t.titre + ' » de ta liste ?')) return;
     const copie = [...etat.biblio.titres];
-    etat.biblio.titres = copie.filter(x => x.id !== t.id); d.close(); rendreBiblio(zone);
+    etat.biblio.titres = copie.filter(x => x.id !== t.id); d.close(); redessiner();
     try { await sauverBibliotheque('Suppression : ' + t.titre); toast('Supprimé'); }
-    catch (e) { etat.biblio.titres = copie; rendreBiblio(zone); toast(e.message, true); }
+    catch (e) { etat.biblio.titres = copie; redessiner(); toast(e.message, true); }
   };
   $('#f-edit', d).onsubmit = async e => {
     if (e.submitter?.value !== 'ok') return;
@@ -204,8 +228,8 @@ function ouvrirEdition(t, zone) {
     // Chapitre changé et lien laissé tel quel : le lien suit le nouveau chapitre (si on le connaît).
     if (nouveauLu !== avant.lu && nouveauLu != null && urlSaisie === avant.url_lecture) t.url_lecture = lienChapitre(t, nouveauLu) || urlSaisie;
     noterPrecedent(t, photo);
-    rendreBiblio(zone);
+    redessiner();
     try { await sauverBibliotheque('Modification : ' + t.titre); toast('Enregistré'); }
-    catch (er) { Object.assign(t, avant); rendreBiblio(zone); toast(er.message, true); }
+    catch (er) { Object.assign(t, avant); redessiner(); toast(er.message, true); }
   };
 }
